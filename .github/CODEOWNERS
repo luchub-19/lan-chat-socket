@@ -1,0 +1,9 @@
+# Bài milestone 1: thư mục của mỗi người do reviewer cố định của người đó duyệt.
+# Tuấn review Khánh, Vũ review Tuấn, Khánh review Vũ.
+#
+# TODO: khi Tuấn và Vũ đã nhận lời mời vào repo, thay <USERNAME_...> bằng
+# username GitHub thật và bỏ dấu # ở đầu dòng.
+
+# warmup/khanh/  @<USERNAME_TUAN>
+# warmup/tuan/   @<USERNAME_VU>
+warmup/vu/       @luchub-19
