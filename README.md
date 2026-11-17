@@ -14,18 +14,39 @@
 
 - [Tổng quan nhóm](docs/tong-quan.md): đồ án là gì, phân công, quy trình, timeline
 - [Đặc tả giao thức + interface](docs/dac-ta.md): giao thức UDP/TCP, cấu trúc code, hàm giao tiếp giữa module
+- [Khung ứng dụng + hợp đồng hàm + luồng UI](docs/khung-ung-dung.md): hằng số HOST/PORT, thread, chữ ký hàm giữa các module, thiết kế giao diện terminal
 - [Ngân hàng câu hỏi vấn đáp](docs/van-dap.md)
 - [Chuẩn bị trước buổi kick-off](docs/chuan-bi-kickoff.md): việc cần làm trước CN 15/11, bài milestone 1
 - [Đề bài](docs/LAN_Chat_Socket_Project.pdf) (bản cập nhật 09/11/2026)
 
 ## Cách chạy
 
-(cập nhật sau)
+Yêu cầu Python 3.10+ và `prompt_toolkit`:
+
+```bash
+pip install -r requirements.txt
+```
+
+Chạy trong LAN (cả nhóm cùng mạng Wi-Fi/LAN, cho Python qua Windows Firewall):
+
+```bash
+py lanchat.py --name Vũ
+```
+
+Chạy nhiều bản trên **một** máy để test (mỗi bản một cổng TCP khác nhau):
+
+```bash
+py lanchat.py --name Vũ     --port 5001 --bcast 127.255.255.255
+py lanchat.py --name Khánh  --port 5002 --bcast 127.255.255.255
+```
+
+Trong chương trình: `/help` xem lệnh, `/list` xem ai online, `/chat <tên|số>` mở chat,
+gõ chữ thường để gửi tin, `/send <file>` gửi file, `/status online|away` đổi trạng thái, `/quit` thoát.
 
 ## Quy trình làm việc
 
 - **Nhánh `main` được bảo vệ:** không push thẳng, chỉ merge qua Pull Request có ít nhất 1 approve của reviewer cố định.
-- **Mỗi việc một branch**, đặt tên theo module: `tcp/framing`, `udp/discovery`, `ui/commands`... Bài milestone 1 dùng branch `m1/<tên>` (ví dụ `m1/khanh`) và đặt code trong `warmup/<tên>/`.
+- **Mỗi việc một branch**, đặt tên `<Tên>-<việc>` (quy ước cập nhật 17/11): ví dụ `HoangVuux-m1-warmup`, `Khanh-tcp-framing`, `Tuan-udp-discovery`. Bài milestone 1 đặt code trong `warmup/<tên>/`.
 - **Theo dõi việc bằng Issues:** mỗi issue có người phụ trách, label module và milestone (M1, Kick-off, Checkpoint 1, Checkpoint 2, Nộp bài).
 - **Mỗi PR điền đủ mẫu**, đặc biệt mục **Giải thích**: dùng khái niệm mạng nào, tại sao làm vậy, làm cách khác thì hỏng chỗ nào.
 - **Reviewer chỉ approve khi tự giải thích lại được logic**, không phải chỉ vì thấy code chạy.
