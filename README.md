@@ -8,7 +8,7 @@
 | :--- | :--- | :--- | :--- |
 | Nguyễn Quốc Khánh | [@luchub-19](https://github.com/luchub-19) | Giao thức + TCP chat | Đàm Anh Tuấn |
 | Đàm Anh Tuấn | (cập nhật sau) | UDP discovery + gửi file | Đỗ Tấn Hoàng Vũ |
-| Đỗ Tấn Hoàng Vũ | (cập nhật sau) | Giao diện + README/báo cáo | Nguyễn Quốc Khánh |
+| Đỗ Tấn Hoàng Vũ | [@HVux-ux](https://github.com/HVux-ux) | Giao diện + README/báo cáo | Nguyễn Quốc Khánh |
 
 ## Tài liệu
 
