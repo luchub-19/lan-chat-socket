@@ -86,8 +86,8 @@ Mỗi file có một owner. Các module chỉ gọi nhau qua những hàm dướ
 | `chat.py` | Khánh | Acceptor, receiver, mở/đóng kết nối chat, gửi tin |
 | `discovery.py` | Tuấn | UDP broadcaster, listener, thread xóa peer quá 10 giây |
 | `filetransfer.py` | Tuấn | Gửi file (thread riêng), nhận file vào `downloads/` |
-| `ui.py` | Vũ | `prompt_toolkit`, hàm `show()` có khóa |
-| `commands.py` | Vũ | Phân tích `/list`, `/chat`, `/send`... và gọi đúng module |
+| `UI/ui.py` | Vũ | `prompt_toolkit`, hàm `show()` có khóa |
+| `UI/commands.py` | Vũ | Phân tích `/list`, `/chat`, `/send`... và gọi đúng module |
 
 ### Dữ liệu dùng chung (`state.py`)
 
@@ -129,7 +129,7 @@ def list_peers() -> list                   # dùng cho /list, thứ tự cố đ
 def send_file(peer_key, path: str) -> None # tạo thread, trả về ngay
 def receive_file(sock, header: str, sender_name: str) -> None  # chat.py gọi khi gặp FILE
 
-# ui.py — Vũ
+# UI/ui.py — Vũ
 def show(text: str) -> None                # MỌI thread in ra màn hình qua hàm này
 def run_prompt(on_line) -> None            # vòng lặp nhập, gọi on_line(text) mỗi dòng
 ```

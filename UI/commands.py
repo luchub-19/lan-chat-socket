@@ -10,7 +10,7 @@ import chat
 import discovery
 import filetransfer
 import state
-import ui
+from UI import ui
 
 _HELP = "Type /help for the command list"
 

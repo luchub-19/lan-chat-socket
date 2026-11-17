@@ -15,11 +15,10 @@ from contextlib import nullcontext
 from prompt_toolkit.patch_stdout import patch_stdout
 
 import chat
-import commands
 import config
 import discovery
 import state
-import ui
+from UI import commands, ui
 
 
 def parse_args(argv=None) -> argparse.Namespace:

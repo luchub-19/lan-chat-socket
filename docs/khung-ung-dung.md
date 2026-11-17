@@ -11,8 +11,8 @@ Tài liệu này mô tả **phần Vũ dựng ngày 17/11/2026**: hằng số m�
 | File | Owner | Trạng thái 17/11 |
 | :--- | :--- | :--- |
 | `lanchat.py` | Vũ | ✅ xong (đọc tham số, khởi động thread, vòng lặp nhập) |
-| `ui.py` | Vũ | ✅ xong (banner, prompt, panel, tiến độ, `show()` có lock) |
-| `commands.py` | Vũ | ✅ xong (`/list /chat /send /leave /status /help /quit`) |
+| `UI/ui.py` | Vũ | ✅ xong (banner, prompt, panel, tiến độ, `show()` có lock) |
+| `UI/commands.py` | Vũ | ✅ xong (`/list /chat /send /leave /status /help /quit`) |
 | `config.py` | Vũ | ✅ xong — **file mới** gom hằng số, xem mục 2 |
 | `state.py` | Khánh | stub local → Khánh thay |
 | `protocol.py` | Khánh | stub local (nền `framing.py` của M1) → Khánh thay |
@@ -102,18 +102,18 @@ receive_file(sock, header: str, sender_name: str) -> None
                                        # chat.py gọi khi đọc được HI|...|file
                                        # rồi đọc frame FILE rồi mới gọi
 
-# ui.py — Vũ
+# UI/ui.py — Vũ
 show(text, key="") / notice() / warn() / error()
 chat_line(name, text, mine=False)
 progress(name, done, total) / progress_reset(name) / human_size(n)
 peers_panel(rows, current_key) / help_panel() / banner(me) / goodbye(me)
 run_prompt(on_line) -> None            # tty: prompt_toolkit; pipe: input()
 
-# commands.py — Vũ
+# UI/commands.py — Vũ
 handle_line(line: str) -> None
 ```
 
-**Phụ thuộc một chiều, không vòng:** `lanchat → {chat, commands, discovery, ui, state}`; `commands → {chat, discovery, filetransfer, ui, state}`; `{chat, discovery, filetransfer} → {protocol, state, ui, config}`; `ui → {state, config}`. Vì vậy `chat.py` **import trễ** `filetransfer` ở trong hàm (tránh `chat ↔ filetransfer`).
+**Phụ thuộc một chiều, không vòng:** `lanchat → {chat, discovery, state, UI.commands, UI.ui}`; `UI.commands → {chat, discovery, filetransfer, state, UI.ui}`; `{chat, discovery, filetransfer} → {protocol, state, UI.ui, config}`; `UI.ui → {state, config}`. Vì vậy `chat.py` **import trễ** `filetransfer` ở trong hàm (tránh `chat ↔ filetransfer`).
 
 ## 5. Luồng giao diện (UI flow)
 
