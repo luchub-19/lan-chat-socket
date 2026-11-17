@@ -85,7 +85,9 @@ def main(argv=None) -> int:
     try:
         # patch_stdout chỉ có nghĩa khi có console thật; khi pipe/redirect thì
         # prompt_toolkit không tìm được Windows console buffer -> bỏ qua.
-        console = patch_stdout() if sys.stdout.isatty() else nullcontext()
+        # raw=True: ui.py tự ghi mã ANSI (màu). Mặc định raw=False sẽ đổi ESC
+        # thành '?' (Vt100_Output.write) -> màn hình hiện "?[38;5;117m...".
+        console = patch_stdout(raw=True) if sys.stdout.isatty() else nullcontext()
         with console:
             ui.run_prompt(commands.handle_line)
     except KeyboardInterrupt:

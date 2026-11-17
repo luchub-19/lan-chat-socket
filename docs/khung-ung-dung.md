@@ -212,6 +212,7 @@ py lanchat.py --name Vũ --port 5001 --bcast 127.255.255.255   # nhiều bản 1
 1. **WinError 10054 khi gửi file**: stub cho bên nhận trả `HI` trên *kết nối file*; bên gửi không đọc → đóng socket lúc còn dữ liệu chưa đọc → Windows gửi `RST` thay vì `FIN` → bên nhận mất file. Sửa: kết nối `purpose=file` **không trả HI**.
 2. **Kết nối file xóa nhầm kết nối chat**: receiver của file dùng chung `key=(ip, tcp_port)` với peer, nếu `finally` xóa `connections[key]` thì bảng chat mất socket. Sửa: chỉ dọn khi receiver đã **đăng ký** kết nối chat.
 3. **Bind trùng cổng trên Windows**: `SO_REUSEADDR` trên Windows cho phép hai tiến trình cùng bind một cổng (khác Linux). Sửa: TCP listener dùng `SO_EXCLUSIVEADDRUSE` trên Windows, `SO_REUSEADDR` trên Linux/macOS. UDP listener thì vẫn cần `SO_REUSEADDR` để nhiều bản cùng nghe 9999.
+4. **Màu in ra thành `?[38;5;117m...`**: `patch_stdout` mặc định (`raw=False`) chạy `Vt100_Output.write()` → `data.replace("\x1b", "?")` để "an toàn", nên mã màu ANSI của `ui.py` bị phá. Sửa: `patch_stdout(raw=True)` trong `lanchat.py` — dùng chung đường `write_raw` với renderer của prompt_toolkit (màu console do prompt_toolkit dịch).
 
 ## 9. Kết quả test thật (17/11/2026, Windows 11, Python 3.13.7, 2 instance 1 máy)
 
