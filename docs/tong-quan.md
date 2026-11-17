@@ -59,7 +59,7 @@ Nhóm làm chủ yếu online, nên quy trình dựa vào GitHub, check-in Messe
 ### Git và PR
 
 - Nhánh `main` được bảo vệ: chỉ merge qua PR, cần ít nhất 1 approve của reviewer cố định.
-- Mỗi tính năng một branch, đặt tên theo module: `tcp/framing`, `udp/discovery`, `ui/commands`...
+- Mỗi tính năng một branch, đặt tên `<Tên>-<việc>` (quy ước cập nhật 17/11, do GitHub của nhóm dùng chung): `HoangVuux-m1-warmup`, `Khanh-tcp-framing`, `Tuan-udp-discovery`…
 - Việc cần làm theo dõi bằng GitHub Issues, gắn nhãn milestone (M1–M5) và người phụ trách.
 - Mỗi PR có mục **Giải thích**: đoạn code dùng khái niệm mạng gì, tại sao làm vậy, làm cách khác thì hỏng chỗ nào.
 - Reviewer chỉ approve khi tự giải thích lại được logic, không phải chỉ thấy code chạy.
