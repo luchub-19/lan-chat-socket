@@ -76,7 +76,7 @@ Mỗi frame gồm **một dòng header kết thúc bằng `\n`**, theo sau (nế
 
 ## 4. Cấu trúc code và interface
 
-Mỗi file có một owner. Các module chỉ gọi nhau qua những hàm dưới đây, nên 3 người code song song được; ai muốn đổi chữ ký hàm thì báo cả nhóm trước.
+Mọi file dưới đây nằm trong `src/` (chạy bằng `py src/lanchat.py`). Mỗi file có một owner. Các module chỉ gọi nhau qua những hàm dưới đây, nên 3 người code song song được; ai muốn đổi chữ ký hàm thì báo cả nhóm trước.
 
 | File | Owner | Chứa gì |
 | --- | --- | --- |

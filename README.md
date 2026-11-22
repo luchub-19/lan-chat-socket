@@ -15,14 +15,14 @@
 - [Tổng quan nhóm](docs/tong-quan.md): đồ án là gì, phân công, quy trình, timeline
 - [Đặc tả giao thức + interface](docs/dac-ta.md): giao thức UDP/TCP, cấu trúc code, hàm giao tiếp giữa module
 - [Khung ứng dụng + hợp đồng hàm + luồng UI](docs/khung-ung-dung.md): hằng số HOST/PORT, thread, chữ ký hàm giữa các module, thiết kế giao diện terminal
-- [skeleton/](skeleton/README.md): bản giao việc 5 module (`state`, `protocol`, `chat`, `discovery`, `filetransfer`) — chữ ký hàm + `TODO`, copy ra thư mục gốc rồi điền
+- [skeleton/](skeleton/README.md): bản giao việc 5 module (`state`, `protocol` → `src/framing.py`, `chat`, `discovery`, `filetransfer`) — chữ ký hàm + `TODO`, chỉ để tham khảo, **không copy đè lên `src/`**
 - [Ngân hàng câu hỏi vấn đáp](docs/van-dap.md)
 - [Chuẩn bị trước buổi kick-off](docs/chuan-bi-kickoff.md): việc cần làm trước CN 15/11, bài milestone 1
 - [Đề bài](docs/LAN_Chat_Socket_Project.pdf) (bản cập nhật 09/11/2026)
 
 ## Cách chạy
 
-Yêu cầu Python 3.10+ và `prompt_toolkit`:
+Yêu cầu Python 3.10+, `prompt_toolkit` và `psutil`:
 
 ```bash
 pip install -r requirements.txt

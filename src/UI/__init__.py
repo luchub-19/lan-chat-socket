@@ -6,5 +6,6 @@ Gồm:
     commands.py — phân tích lệnh /list, /chat, /send, /leave, /status, /help, /quit
 
 Entry point là `src/lanchat.py`: `py src/lanchat.py --name Vũ`.
-Các module khác dùng: `from src.UI import ui` hoặc `from UI import ui`.
+Các module khác trong src/ dùng: `from .UI import ui`, fallback `from UI import ui`
+(xem đầu src/chat.py).
 """

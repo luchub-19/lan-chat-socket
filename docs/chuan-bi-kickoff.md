@@ -58,7 +58,7 @@ Mỗi người **tự làm riêng** một bộ nhỏ gồm TCP echo có framing 
 | Tắt ngang | Đang kết nối thì Ctrl+C một client | Server in thông báo ngắt kết nối và vẫn phục vụ client còn lại |
 | UDP nhiều bản | 2 terminal `listen`, 1 terminal `send`, thêm `--bcast 127.255.255.255` nếu không có mạng | Cả hai bản `listen` đều nhận `HELLO` mỗi 3 giây |
 
-Trong buổi kick-off, mỗi người chia sẻ màn hình chạy test "Tin rất dài" và giải thích hàm `recv_exact` của mình trong 2 phút. Sau buổi họp, `framing.py` tốt nhất sẽ làm nền cho `protocol.py` của nhóm.
+Trong buổi kick-off, mỗi người chia sẻ màn hình chạy test "Tin rất dài" và giải thích hàm `recv_exact` của mình trong 2 phút. Sau buổi họp, `framing.py` tốt nhất sẽ làm nền cho `src/framing.py` của nhóm (đặc tả cũ gọi là `protocol.py`).
 
 ## 4. Cần hiểu gì trước buổi họp
 

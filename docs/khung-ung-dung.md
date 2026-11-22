@@ -2,7 +2,7 @@
 
 Tài liệu này mô tả **phần Vũ dựng ngày 17/11/2026**: hằng số mạng, các module đã viết, hợp đồng hàm giữa 3 người, luồng giao diện và kết quả test thật. Mục tiêu: Khánh và Tuấn cắm code vào khung mà không phải sửa file của nhau.
 
-> **Stub local, không commit:** để test end-to-end trên một máy, Vũ tạo bản nháp `state.py`, `protocol.py`, `chat.py`, `discovery.py`, `filetransfer.py`. Các file này **chỉ nằm trên máy Vũ** (đã thêm vào `.git/info/exclude`), **không đẩy lên GitHub** để tránh trùng với module thật của Khánh/Tuấn. Khi module thật được merge, xóa stub là chương trình chạy y nguyên — miễn giữ đúng hợp đồng hàm ở mục 4.
+> **Stub local, không commit:** để test end-to-end trên một máy, Vũ tạo bản nháp `state.py`, `protocol.py` (nay là `framing.py`), `chat.py`, `discovery.py`, `filetransfer.py`. Các file này **chỉ nằm trên máy Vũ** (đã thêm vào `.git/info/exclude`), **không đẩy lên GitHub** để tránh trùng với module thật của Khánh/Tuấn. Khi module thật được merge, xóa stub là chương trình chạy y nguyên — miễn giữ đúng hợp đồng hàm ở mục 4.
 >
 > **Bản giao việc (đã commit):** [skeleton/](../skeleton/README.md) chứa 5 file cùng tên, chỉ có docstring + chữ ký hàm + `# code-here` / `TODO(owner)` — copy ra thư mục gốc rồi điền, không có logic.
 
@@ -15,7 +15,7 @@ Tài liệu này mô tả **phần Vũ dựng ngày 17/11/2026**: hằng số m�
 | `UI/commands.py` | Vũ | ✅ xong (`/list /chat /send /leave /status /help /quit`) |
 | `config.py` | Vũ | ✅ xong — **file mới** gom hằng số, xem mục 2 |
 | `state.py` | Khánh | stub local → Khánh thay |
-| `protocol.py` | Khánh | stub local (nền `framing.py` của M1) → Khánh thay |
+| `framing.py` (cũ: `protocol.py`) | Khánh | stub local (nền `framing.py` của M1) → Khánh thay |
 | `chat.py` | Khánh | stub local → Khánh thay |
 | `discovery.py` | Tuấn | stub local → Tuấn thay |
 | `filetransfer.py` | Tuấn | stub local → Tuấn thay |
@@ -113,7 +113,7 @@ run_prompt(on_line) -> None            # tty: prompt_toolkit; pipe: input()
 handle_line(line: str) -> None
 ```
 
-**Phụ thuộc một chiều, không vòng:** `lanchat → {chat, discovery, state, UI.commands, UI.ui}`; `UI.commands → {chat, discovery, filetransfer, state, UI.ui}`; `{chat, discovery, filetransfer} → {protocol, state, UI.ui, config}`; `UI.ui → {state, config}`. Vì vậy `chat.py` **import trễ** `filetransfer` ở trong hàm (tránh `chat ↔ filetransfer`).
+**Phụ thuộc một chiều, không vòng:** `lanchat → {chat, discovery, state, UI.commands, UI.ui}`; `UI.commands → {chat, discovery, filetransfer, state, UI.ui}`; `{chat, discovery, filetransfer} → {framing, state, UI.ui, config}`; `UI.ui → {state, config}`. Vì vậy `chat.py` **import trễ** `filetransfer` ở trong hàm (tránh `chat ↔ filetransfer`).
 
 ## 5. Luồng giao diện (UI flow)
 
