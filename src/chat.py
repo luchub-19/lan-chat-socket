@@ -62,6 +62,23 @@ def _register(key, sock, name: str) -> None:
             pass
 
 
+def _switch_to(key, name: str) -> None:
+    """Đặt `key` làm người đang chat, rồi in các tin chưa đọc của họ.
+
+    Đặt current và lấy unread trong CÙNG một lần giữ lock: tin đến sau đó thấy
+    current == key nên in thẳng, không bị đếm lại hay in trùng. In ra màn hình
+    sau khi đã nhả lock (không gọi ui khi giữ state.lock).
+    """
+    with state.lock:
+        state.current = key
+        count = state.unread.pop(key, 0)
+        lines = state.history.get(key, [])[-count:] if count else []
+    if lines:
+        ui.notice(f"{len(lines)} unread message(s) from {name}:")
+        for line in lines:
+            ui.show(line)
+
+
 def _message_loop(sock: socket.socket, key, name: str) -> None:
     """Read MSG/BYE frames from an already-handshaked connection."""
     try:
@@ -74,13 +91,11 @@ def _message_loop(sock: socket.socket, key, name: str) -> None:
                 raise ValueError("invalid chat frame")
             text = framing.recv_exact(sock, int(parts[1])).decode()
             with state.lock:
-                current = state.current
-                if current == key:
-                    show_now = True
-                else:
-                    state.history.setdefault(key, []).append(f"[{name}] {text}")
+                # Mọi tin đều vào lịch sử; chỉ tin của người KHÔNG đang chat mới tăng unread.
+                state.history.setdefault(key, []).append(f"[{name}] {text}")
+                show_now = state.current == key
+                if not show_now:
                     state.unread[key] = state.unread.get(key, 0) + 1
-                    show_now = False
                     unread = state.unread[key]
             if show_now:
                 ui.chat_line(name, text)
@@ -160,8 +175,10 @@ def open_chat(peer_key) -> None:
         my_port = state.me["port"]
         peer_name = state.peers.get(peer_key, {}).get("name", str(peer_key))
     if existing is not None:
-        with state.lock:
-            state.current = peer_key
+        # Đã có kết nối (do mình mở trước đó, hoặc do họ nhắn tới): dùng lại, không mở thêm.
+        name = existing.get("name", peer_name) if isinstance(existing, Mapping) else peer_name
+        ui.notice(f"Chatting with {name}")
+        _switch_to(peer_key, name)
         return
     try:
         sock = socket.create_connection(peer_key, timeout=config.CONNECT_TIMEOUT)
@@ -175,12 +192,12 @@ def open_chat(peer_key) -> None:
             return
         peer_name = hello[1]  # use the name the peer advertises over TCP
         _register(peer_key, sock, peer_name)
-        with state.lock:
-            state.current = peer_key
+        ui.notice(f"Chatting with {peer_name}")
+        # Chuyển current TRƯỚC khi bật receiver, để tin đầu tiên của họ được in thẳng.
+        _switch_to(peer_key, peer_name)
         threading.Thread(
             target=_message_loop, args=(sock, peer_key, peer_name), daemon=True, name="tcp-receiver"
         ).start()
-        ui.notice(f"Chatting with {peer_name}")
     except OSError as exc:
         ui.error(f"Cannot connect to {peer_key[0]}:{peer_key[1]}: {exc}")
 
@@ -200,6 +217,8 @@ def send_message(text: str) -> None:
     payload = text.encode()
     try:
         framing.send_frame(sock, f"MSG|{len(payload)}", payload)
+        with state.lock:
+            state.history.setdefault(key, []).append(f"[{name}] {text}")
         ui.chat_line(name, text, mine=True)
     except OSError as exc:
         ui.warn(f"Message failed: {exc}")
