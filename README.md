@@ -31,14 +31,14 @@ pip install -r requirements.txt
 Chạy trong LAN (cả nhóm cùng mạng Wi-Fi/LAN, cho Python qua Windows Firewall):
 
 ```bash
-py lanchat.py --name Vũ
+py src/lanchat.py --name Vũ
 ```
 
 Chạy nhiều bản trên **một** máy để test (mỗi bản một cổng TCP khác nhau):
 
 ```bash
-py lanchat.py --name Vũ     --port 5001 --bcast 127.255.255.255
-py lanchat.py --name Khánh  --port 5002 --bcast 127.255.255.255
+py src/lanchat.py --name Vũ     --port 5001 --bcast 127.255.255.255
+py src/lanchat.py --name Khánh  --port 5002 --bcast 127.255.255.255
 ```
 
 Trong chương trình: `/help` xem lệnh, `/list` xem ai online, `/chat <tên|số>` mở chat,

@@ -82,7 +82,7 @@ Mỗi file có một owner. Các module chỉ gọi nhau qua những hàm dướ
 | --- | --- | --- |
 | `lanchat.py` | Vũ | Đọc tham số `--name`, `--port`, khởi động các thread, chạy vòng lặp nhập lệnh |
 | `state.py` | Khánh | Dữ liệu dùng chung + một `Lock` duy nhất |
-| `protocol.py` | Khánh | Đóng gói và đọc frame (`recv_line`, `recv_exact`) |
+| `framing.py` | Khánh | Đóng gói và đọc frame (`recv_line`, `recv_exact`) |
 | `chat.py` | Khánh | Acceptor, receiver, mở/đóng kết nối chat, gửi tin |
 | `discovery.py` | Tuấn | UDP broadcaster, listener, thread xóa peer quá 10 giây |
 | `filetransfer.py` | Tuấn | Gửi file (thread riêng), nhận file vào `downloads/` |
@@ -106,7 +106,7 @@ Quy tắc: giữ lock thật ngắn, **không** gọi `send()`/`recv()` hay `ui.
 ### Hàm giao tiếp giữa module
 
 ```python
-# protocol.py — Khánh
+# framing.py — Khánh (đặc tả ban đầu gọi là protocol.py)
 def send_frame(sock, header: str, payload: bytes = b"") -> None
 def recv_line(sock) -> str                 # đọc header đến '\n'
 def recv_exact(sock, n: int) -> bytes      # lặp recv() đến đủ n byte

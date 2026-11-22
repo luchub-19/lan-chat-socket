@@ -75,7 +75,7 @@ history: dict     # (ip, tcp_port) -> ["[Tên] nội dung", ...]
 unread: dict      # (ip, tcp_port) -> int
 current           # (ip, tcp_port) | None
 
-# protocol.py — Khánh
+# framing.py — Khánh (đặc tả ban đầu gọi là protocol.py)
 class ConnectionClosed(Exception)
 send_frame(sock, header: str, payload: bytes = b"") -> None
 recv_line(sock) -> str
@@ -190,8 +190,8 @@ Khi `stdout` bị pipe/redirect (test tự động, log), `ui` tự tắt màu �
 
 ```bash
 pip install -r requirements.txt
-py lanchat.py --name Vũ                       # 2 máy cùng LAN
-py lanchat.py --name Vũ --port 5001 --bcast 127.255.255.255   # nhiều bản 1 máy
+py src/lanchat.py --name Vũ                       # 2 máy cùng LAN
+py src/lanchat.py --name Vũ --port 5001 --bcast 127.255.255.255   # nhiều bản 1 máy
 ```
 
 - 2 máy: cả hai chạy lệnh đầu, cho Python qua Windows Firewall, dùng hotspot điện thoại nếu Wi-Fi trường chặn broadcast.
@@ -231,6 +231,6 @@ py lanchat.py --name Vũ --port 5001 --bcast 127.255.255.255   # nhiều bản 1
 
 ## 10. Việc còn lại theo owner
 
-- **Khánh:** thay `state.py`, `protocol.py`, `chat.py`; xử lý 2 người `/chat` nhau cùng lúc (giữ kết nối mới nhất — stub đã làm); kiểm tra header quá 1024 byte.
+- **Khánh:** thay `state.py`, `framing.py`, `chat.py`; xử lý 2 người `/chat` nhau cùng lúc (giữ kết nối mới nhất — stub đã làm); kiểm tra header quá 1024 byte.
 - **Tuấn:** thay `discovery.py`, `filetransfer.py`; chụp Wireshark; thử file lớn (> 100 MB) và mạng mất giữa chừng.
 - **Vũ:** review PR `warmup/khanh` + `warmup/tuan`; thêm cột ý kiến cho 10 quyết định kick-off; viết README cuối + ghép báo cáo.

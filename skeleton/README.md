@@ -7,15 +7,15 @@ nhiệm, danh sách thread, chữ ký hàm đúng hợp đồng, và các chỗ 
 
 | File ở đây | Owner | Tạo file đích ở đâu | Ghi chú |
 | :--- | :--- | :--- | :--- |
-| `state.py` | Khánh | `state.py` (thư mục gốc repo) | dữ liệu dùng chung + 1 lock |
-| `protocol.py` | Khánh | `protocol.py` | `send_frame`, `recv_line`, `recv_exact`, `ConnectionClosed` |
+| `state.py` | Khánh | `state.py` (trong `src/`) | dữ liệu dùng chung + 1 lock |
+| `protocol.py` | Khánh | `src/framing.py` | `send_frame`, `recv_line`, `recv_exact`, `ConnectionClosed` |
 | `chat.py` | Khánh | `chat.py` | acceptor, receiver, `/chat`, `/leave` |
 | `discovery.py` | Tuấn | `discovery.py` | broadcaster, listener, reaper, `/list` |
 | `filetransfer.py` | Tuấn | `filetransfer.py` | gửi/nhận file, `.part`, tiến độ |
 
 ## Cách dùng
 
-1. Copy file tương ứng ra **thư mục gốc** của repo (cùng chỗ `lanchat.py`).
+1. Copy file tương ứng vào **`src/`** (cùng chỗ `lanchat.py`).
 2. Đọc `docs/khung-ung-dung.md` mục 4 để biết hàm nào module khác đang gọi — giữ
    nguyên chữ ký, đổi thì báo cả nhóm.
 3. Viết code vào chỗ `# code-here`, xóa dòng `raise NotImplementedError`.
