@@ -6,11 +6,15 @@ bằng '/' = lệnh. File này chỉ phân tích cú pháp rồi gọi đúng mo
 đụng socket, không tự in — mọi thứ đi qua ui.*.
 """
 
-import chat
-import discovery
-import filetransfer
-import state
-from UI import ui
+try:
+    from .. import chat, discovery, filetransfer, state
+    from . import ui
+except ImportError:
+    import chat
+    import discovery
+    import filetransfer
+    import state
+    from UI import ui
 
 _HELP = "Type /help for the command list"
 

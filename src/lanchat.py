@@ -1,8 +1,8 @@
 """
 Điểm khởi động — owner: Vũ.
 
-    py lanchat.py --name Vũ
-    py lanchat.py --name Vũ --port 5001 --bcast 127.255.255.255   # test 1 máy
+    py src/lanchat.py --name Vũ
+    py src/lanchat.py --name Vũ --port 5001 --bcast 127.255.255.255   # test 1 máy
 
 File này chỉ: đọc tham số, điền state.me, mở cổng TCP, chạy discovery, rồi đưa
 bàn phím cho ui.run_prompt(). Mọi logic nằm ở module khác.
@@ -14,11 +14,15 @@ from contextlib import nullcontext
 
 from prompt_toolkit.patch_stdout import patch_stdout
 
-import chat
-import config
-import discovery
-import state
-from UI import commands, ui
+try:
+    from . import chat, config, discovery, state
+    from .UI import commands, ui
+except ImportError:
+    import chat
+    import config
+    import discovery
+    import state
+    from UI import commands, ui
 
 
 def parse_args(argv=None) -> argparse.Namespace:

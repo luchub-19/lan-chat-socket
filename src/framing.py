@@ -1,0 +1,43 @@
+"""Length-aware TCP framing helpers."""
+
+import socket
+
+
+class ConnectionClosed(Exception):
+    """Raised when the peer closes a connection during a read."""
+
+
+def send_frame(sock: socket.socket, header: str, payload: bytes = b"") -> None:
+    """Send one header line followed by exactly payload bytes."""
+    if "\n" in header:
+        raise ValueError("header must not contain a newline")
+    sock.sendall(header.encode() + b"\n" + payload)
+
+
+def recv_line(sock: socket.socket) -> str:
+    """Read one UTF-8 header line, excluding its trailing newline."""
+    data = bytearray()
+    while True:
+        chunk = sock.recv(1)
+        if chunk == b"":
+            raise ConnectionClosed("connection closed while reading header")
+        if chunk == b"\n":
+            return bytes(data).decode(errors="replace").rstrip("\r")
+        data.extend(chunk)
+        if len(data) > 1024:
+            raise ValueError("header too long (> 1024 bytes)")
+
+
+def recv_exact(sock: socket.socket, n: int) -> bytes:
+    """Read exactly n bytes, looping until the requested length is received."""
+    if n < 0:
+        raise ValueError("n must not be negative")
+    data = bytearray()
+    while len(data) < n:
+        chunk = sock.recv(n - len(data))
+        if chunk == b"":
+            raise ConnectionClosed(
+                f"connection closed while receiving {len(data)}/{n} bytes"
+            )
+        data.extend(chunk)
+    return bytes(data)

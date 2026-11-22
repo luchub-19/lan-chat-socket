@@ -21,8 +21,11 @@ from prompt_toolkit import PromptSession
 from prompt_toolkit.formatted_text import FormattedText
 from prompt_toolkit.styles import Style
 
-import config
-import state
+try:
+    from .. import config, state
+except ImportError:
+    import config
+    import state
 
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
