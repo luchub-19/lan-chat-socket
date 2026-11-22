@@ -1,7 +1,7 @@
 """
 UDP discovery + danh sách online — owner: Tuấn.
 
-Bản giao việc: copy ra thư mục gốc rồi viết code. Hợp đồng hàm chi tiết ở
+Bản giao việc, chỉ tham khảo — module thật ở src/discovery.py, không copy đè. Hợp đồng hàm chi tiết ở
 docs/khung-ung-dung.md mục 4.
 
 Ba thread:

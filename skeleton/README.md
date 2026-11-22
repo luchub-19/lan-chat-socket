@@ -5,20 +5,26 @@ Mỗi file ở đây là bản giao việc cho owner của module: đã có docs
 nhiệm, danh sách thread, chữ ký hàm đúng hợp đồng, và các chỗ cần viết code được
 đánh dấu `# code-here` + `TODO`.
 
-| File ở đây | Owner | Tạo file đích ở đâu | Ghi chú |
+> **Chỉ để tham khảo.** Module thật đã có trong `src/` và đang chạy được.
+> **KHÔNG copy file ở đây vào `src/`** — sẽ ghi đè code thật bằng stub chỉ ném
+> `NotImplementedError`, làm hỏng `/chat` và gửi file.
+
+| File ở đây | Owner | Module thật tương ứng | Ghi chú |
 | :--- | :--- | :--- | :--- |
-| `state.py` | Khánh | `state.py` (thư mục gốc repo) | dữ liệu dùng chung + 1 lock |
-| `protocol.py` | Khánh | `protocol.py` | `send_frame`, `recv_line`, `recv_exact`, `ConnectionClosed` |
-| `chat.py` | Khánh | `chat.py` | acceptor, receiver, `/chat`, `/leave` |
-| `discovery.py` | Tuấn | `discovery.py` | broadcaster, listener, reaper, `/list` |
-| `filetransfer.py` | Tuấn | `filetransfer.py` | gửi/nhận file, `.part`, tiến độ |
+| `state.py` | Khánh | `src/state.py` | dữ liệu dùng chung + 1 lock |
+| `protocol.py` | Khánh | `src/framing.py` (đặc tả cũ gọi là protocol) | `send_frame`, `recv_line`, `recv_exact`, `ConnectionClosed` |
+| `chat.py` | Khánh | `src/chat.py` | acceptor, receiver, `/chat`, `/leave` |
+| `discovery.py` | Tuấn | `src/discovery.py` | broadcaster, listener, reaper, `/list` |
+| `filetransfer.py` | Tuấn | `src/filetransfer.py` | gửi/nhận file, `.part`, tiến độ |
 
 ## Cách dùng
 
-1. Copy file tương ứng ra **thư mục gốc** của repo (cùng chỗ `lanchat.py`).
+1. Mở song song file ở đây với module thật trong `src/` (ví dụ
+   `diff skeleton/chat.py src/chat.py`) để đối chiếu TODO còn thiếu; sửa thẳng
+   trong `src/`, không copy cả file.
 2. Đọc `docs/khung-ung-dung.md` mục 4 để biết hàm nào module khác đang gọi — giữ
    nguyên chữ ký, đổi thì báo cả nhóm.
-3. Viết code vào chỗ `# code-here`, xóa dòng `raise NotImplementedError`.
+3. Phần nào còn thiếu thì viết vào module trong `src/` theo TODO tương ứng ở đây.
 4. Branch riêng theo tên `<Tên>-<việc>`, mở PR; reviewer cố định review theo
    `.github/CODEOWNERS`.
 

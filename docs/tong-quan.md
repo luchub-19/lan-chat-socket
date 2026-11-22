@@ -2,7 +2,7 @@
 
 ## 1. Đồ án là gì
 
-Nhóm viết một chương trình chat chạy trong terminal, giống "Zalo mini trong mạng LAN" nhưng không có server trung tâm. Ai cũng chạy cùng một file (ví dụ `python lanchat.py --name Khánh`). Hạn nộp: CN 29/11/2026. Ngôn ngữ: Python.
+Nhóm viết một chương trình chat chạy trong terminal, giống "Zalo mini trong mạng LAN" nhưng không có server trung tâm. Ai cũng chạy cùng một file (ví dụ `python src/lanchat.py --name Khánh`). Hạn nộp: CN 29/11/2026. Ngôn ngữ: Python.
 
 Chương trình tự làm 4 việc:
 

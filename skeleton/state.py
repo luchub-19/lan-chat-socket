@@ -1,8 +1,7 @@
 """
 Dữ liệu dùng chung giữa các thread — owner: Khánh.
 
-Đây là bản giao việc: chỉ có mô tả + chỗ cần viết code. Copy file này ra thư mục
-gốc của repo rồi điền.
+Đây là bản giao việc, chỉ tham khảo: module thật ở src/state.py, không copy đè.
 
 Vai trò: mọi module khác đều đọc/ghi qua các biến dưới đây, nên tên biến và cấu
 trúc phải đúng hợp đồng (docs/khung-ung-dung.md mục 4).
@@ -16,7 +15,10 @@ Quy tắc bắt buộc:
 
 import threading
 
-import config
+try:
+    from . import config
+except ImportError:
+    import config
 
 # code-here
 # TODO(Khánh): khai báo đúng các biến sau (kiểu dữ liệu ghi trong comment):

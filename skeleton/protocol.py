@@ -1,8 +1,8 @@
 """
 Đóng gói / đọc frame TCP — owner: Khánh.
 
-Bản giao việc: copy ra thư mục gốc rồi viết code. Nền có thể dùng `framing.py`
-của Vũ trong `warmup/vu/` (đã qua 5 test milestone 1).
+Bản giao việc, chỉ tham khảo — module thật là src/framing.py (đặc tả cũ gọi là
+protocol.py), không copy đè. Nền ban đầu là `framing.py` của Vũ trong `warmup/vu/`.
 
 Frame = header một dòng kết thúc bằng '\\n', sau đó (nếu có) đúng N byte payload.
     HI|<name>|<tcp_port>|<purpose>    purpose = chat | file
@@ -16,7 +16,10 @@ header dài quá config.HEADER_MAX (1024 byte) là lỗi giao thức.
 
 import socket
 
-import config
+try:
+    from . import config
+except ImportError:
+    import config
 
 
 class ConnectionClosed(Exception):
@@ -56,7 +59,7 @@ def recv_exact(sock: socket.socket, n: int) -> bytes:
 
 
 def demo() -> None:
-    """Self-check tối thiểu, chạy: py protocol.py (sau khi đã viết code)."""
+    """Self-check tối thiểu cho các hàm framing (tham khảo khi viết test)."""
     # code-here
     # TODO(Khánh): assert 3 điều sau bằng socketpair:
     #   - "Chào Vũ" (7 ký tự, 9 byte) gửi/nhận y nguyên

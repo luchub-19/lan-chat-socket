@@ -13,15 +13,15 @@ Mỗi thành viên phải trả lời được mọi câu, kể cả câu về m
 | Một peer vừa là server vừa là client nghĩa là sao? | Nó luôn có socket `listen()`/`accept()` chờ người khác gọi tới, đồng thời có thể `connect()` tới người khác khi gõ `/chat` | `chat.py` |
 | `bind`, `listen`, `accept`, `connect` làm gì? | `bind`: gắn socket vào IP + cổng. `listen`: bắt đầu chờ kết nối. `accept`: lấy một kết nối đã bắt tay xong, trả về socket mới riêng cho kết nối đó. `connect`: phía client khởi động bắt tay 3 bước | `chat.py` |
 | Sao `accept()` trả về socket mới? | Socket lắng nghe chỉ để nhận kết nối mới; mỗi kết nối đã thiết lập có socket riêng để nhiều người nói chuyện song song | `chat.py` |
-| Tại sao cần tin `HI` sau khi kết nối? | Bên nhận chỉ thấy IP và cổng nguồn ngẫu nhiên của bên gọi, không biết đó là ai và cổng lắng nghe của họ là gì. `HI` cho biết tên, cổng và mục đích (chat/file) | `protocol.py` |
+| Tại sao cần tin `HI` sau khi kết nối? | Bên nhận chỉ thấy IP và cổng nguồn ngẫu nhiên của bên gọi, không biết đó là ai và cổng lắng nghe của họ là gì. `HI` cho biết tên, cổng và mục đích (chat/file) | `framing.py` |
 
 ## 2. Framing và giao thức
 
 | Câu hỏi | Gợi ý trả lời | Xem ở đâu |
 | --- | --- | --- |
-| Tại sao TCP cần framing mà UDP thì không? | TCP là dòng byte: hai lần `send()` có thể đến dính nhau hoặc một lần `send()` đến thành nhiều mảnh. UDP giữ ranh giới: mỗi `recvfrom()` nhận đúng một datagram | `protocol.py` |
+| Tại sao TCP cần framing mà UDP thì không? | TCP là dòng byte: hai lần `send()` có thể đến dính nhau hoặc một lần `send()` đến thành nhiều mảnh. UDP giữ ranh giới: mỗi `recvfrom()` nhận đúng một datagram | `framing.py` |
 | `recv(1024)` có chắc nhận đủ 1024 byte không? | Không. Nó trả về từ 1 đến 1024 byte tùy dữ liệu đã đến, hoặc `b""` khi bên kia đóng. Vì vậy phải lặp đến khi đủ | `recv_exact` |
-| Giải thích hàm `recv_exact` | Tạo buffer rỗng; lặp: `recv(n - đã có)`, nếu `b""` thì ném lỗi đóng kết nối, ngược lại nối vào buffer; dừng khi đủ n byte | `protocol.py` |
+| Giải thích hàm `recv_exact` | Tạo buffer rỗng; lặp: `recv(n - đã có)`, nếu `b""` thì ném lỗi đóng kết nối, ngược lại nối vào buffer; dừng khi đủ n byte | `framing.py` |
 | Tại sao độ dài tính bằng byte, không phải số ký tự? | `recv` làm việc với byte. Tiếng Việt trong UTF-8 có ký tự 2–3 byte ("Chào" = 4 ký tự, 6 byte); dùng số ký tự thì đọc thiếu hoặc lố sang frame sau | `send_frame` |
 | Mô tả giao thức của nhóm | Header một dòng kết thúc `\n`, các trường cách bằng `\|`, sau đó là đúng N byte payload. Các loại frame: `HI`, `MSG`, `FILE`, `BYE` |  |
 | Nếu nội dung tin nhắn chứa `\|` hoặc `\n` thì sao? | Không sao: nội dung nằm trong payload, được đọc theo độ dài chứ không theo ký tự phân cách. Chỉ header mới không được chứa `\n` |  |
