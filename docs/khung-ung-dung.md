@@ -13,6 +13,7 @@ Tài liệu này mô tả **phần Vũ dựng ngày 17/11/2026**: hằng số m�
 | `lanchat.py` | Vũ | ✅ xong (đọc tham số, khởi động thread, vòng lặp nhập) |
 | `UI/ui.py` | Vũ | ✅ xong (banner, prompt, panel, tiến độ, `show()` có lock) |
 | `UI/commands.py` | Vũ | ✅ xong (`/list /chat /send /leave /status /help /quit`) |
+| `UI/tui.py` | Vũ | ✅ xong — layout full-screen: header, cột online, chat bong bóng, ô nhập, modal /help |
 | `config.py` | Vũ | ✅ xong — **file mới** gom hằng số, xem mục 2 |
 | `state.py` | Khánh | stub local → Khánh thay |
 | `framing.py` (cũ: `protocol.py`) | Khánh | stub local (nền `framing.py` của M1) → Khánh thay |
@@ -117,85 +118,103 @@ handle_line(line: str) -> None
 
 ## 5. Luồng giao diện (UI flow)
 
-### 5.1 Khởi động
+Giao diện mặc định là **full-screen TUI** (`src/UI/tui.py`, prompt_toolkit `Application`, không cần thư viện mới). Khi stdin/stdout bị pipe (test tự động, log) `ui.py` tự chuyển sang chế độ **plain** in từng dòng, nên script test vẫn chạy như trước.
+
+### 5.1 Bố cục
 
 ```
-╭─ LAN CHAT · peer-to-peer ────────────────────────────────────╮
-│ TCP chat + file · UDP discovery · không server trung tâm     │
-│ Vũ · TCP :5000 · UDP :9999 · broadcast 255.255.255.255       │
-│                                                              │
-│ /help xem lệnh · /list xem ai online · Ctrl+C để thoát       │
-╰──────────────────────────────────────────────────────────────╯
-[*] Listening on TCP port 5000
-[*] Broadcasting presence on UDP port 9999
-[*] Presence interval 3s, timeout 10s
+┌───| LAN CHAT · peer-to-peer |───────────────────────────────────┐
+│ Vu ● online   ·   TCP :5000   ·   UDP :9999                     │
+│ /list · /chat <tên|số> · /send <file> · /leave · /help · /quit  │
+└─────────────────────────────────────────────────────────────────┘
+┌────| Online peers (2) |────┐┌────────| Chat với Tuấn |───────────┐
+│▸ 1. Tuấn                   ││ ╭─ Tuấn · 21:02 ───────────────╮  │
+│     ● online 10.33.89.8:5000││ │ alo ông                     │  │
+│ 2. Đức                     ││ ╰─────────────────────────────╯  │
+│     ● away 10.0.0.9:5001   ││      ╭─ Vũ · 21:02 ──────────╮    │
+│                            ││      │ ừ, thấy rồi           │    │
+│                            ││      ╰───────────────────────╯    │
+└────────────────────────────┘└───────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────┐
+│[Tuấn] > gõ tin nhắn...                                          │
+└─────────────────────────────────────────────────────────────────┘
 ```
 
-Thứ tự cố định: banner → cổng TCP → discovery. Cổng bận thì in `[!] Cannot listen on TCP port 5000 ...` + gợi ý `--port` và **thoát với mã 1**, không chạy nửa vời.
+- **Header:** tên, `● online/away`, cổng TCP/UDP, dãy lệnh nhanh.
+- **Cột trái `Online peers`:** mỗi peer 2 dòng (tên + `● status` + `ip:port`), `▸` = peer đang chat, `(n)` = tin chưa đọc. Đọc thẳng `state.peers`/`state.unread` nên tự cập nhật realtime.
+- **Khung phải (2 chế độ — xem 5.2):** tin đến = bong bóng **trái** (viền xám, nhãn cyan); tin của mình = bong bóng **phải** (viền xanh lá). Mỗi bong bóng có `Tên · giờ`. Thông báo hệ thống một dòng `· 21:03 …`; tiến độ file một dòng `⇅ tên [████░░░░] 40%`.
+- **Ô nhập cố định đáy:** prompt `[Tên peer] > ` khi đang chat, `> ` khi chưa chọn. Enter gửi và **xóa ô nhập** — không echo text thô vào lịch sử.
+- Chỉ khung chat cuộn (PageUp/PageDown), viền và các panel đứng yên.
 
-### 5.2 Prompt và thanh trạng thái
+### 5.2 Khung phải: System Logs ↔ Chat với peer
 
-- Chưa chat: prompt `> `.
-- Đang chat: prompt `[Tên peer] > `.
-- Dòng cuối màn hình là thanh trạng thái: ` Vũ  online  online: 1  chat: Khánh  /help `. Đổi status sang `away` thì badge chuyển vàng.
+`ChatModel` (trong `src/UI/tui.py`) giữ **hai kho riêng**: `chat_histories[peer_key]` (bong bóng của từng peer) và `system_logs` (thông báo chung: `Đang nghe TCP…`, `Tuấn đã online`, `Đã rời cuộc chat`, lỗi gửi/nhận file). Riêng `transfers` (tiến độ file) hiện ở đáy khung phải trong cả hai chế độ.
 
-### 5.3 Tin đến khi đang gõ
+| Trạng thái | Tiêu đề khung phải | Nội dung |
+| :--- | :--- | :--- |
+| Chưa chat / sau `/leave` | `System Logs · Chưa chọn ai (/chat <tên hoặc số>)` | chỉ `system_logs`; bong bóng của cuộc chat cũ bị ẩn nhưng **vẫn giữ** trong `chat_histories` |
+| Đang chat | `Chat với <Tên Peer>` | chỉ bong bóng của peer đó (nạp lại từ `chat_histories`), ẩn `system_logs`; lịch sử trống thì hiện gợi ý mờ `Bắt đầu cuộc trò chuyện với <Tên>…` |
 
-`lanchat.py` bọc vòng lặp trong `patch_stdout()` (chỉ khi `stdout` là console thật). Khi thread khác gọi `ui.show()`, prompt_toolkit tự xóa dòng đang gõ → in tin → vẽ lại prompt + phần đã gõ. Vì vậy **không ai được `print()` trực tiếp**.
+- Tin đến khi cuộc chat **chưa mở**: backend vẫn ghi `state.history[key]` dạng `"[Tên] nội dung"` và tăng `unread`; `ui._sync_chat_histories()` đọc rồi chuyển vào `chat_histories[key]` (chạy khi có sự kiện và mỗi lần render) nên mở lại `/chat` là thấy đủ, không in trùng.
+- Tin từ peer khác đến khi đang chat: vẫn vào `chat_histories[sender]`, thêm một dòng `system_logs` (xem lại khi rời chat) và badge sidebar `(<n> tin nhắn mới)`; `unread` được xoá khi mở chat với peer đó.
+- `/leave` ghi dòng log mới nhất `Đã rời cuộc chat` rồi đổi tiêu đề về System Logs.
 
-### 5.4 Các trạng thái hiển thị
+### 5.3 `/help` = modal
+
+`/help` (hoặc `/`) mở hộp thoại giữa màn hình chứa 7 lệnh + dòng "Nhấn phím bất kỳ để quay lại chat…". Mọi phím đóng modal và trả focus về ô nhập; lịch sử chat **không** bị ghi thêm dòng help. Ctrl+C đặt `state.shutdown` rồi thoát êm.
+
+### 5.4 Gõ phím không bị vỡ
+
+Không còn `patch_stdout`/ANSI thô: mọi thread gọi `ui.notice/warn/error/chat_line/progress`, các hàm này đẩy sự kiện vào `ChatModel` (có lock) rồi `app.invalidate()` (schedule vào event loop). Renderer tự vẽ lại nên dòng đang gõ không bị đụng — **không ai được `print()` trực tiếp**.
+
+### 5.5 Bản dịch hiển thị
+
+Wire protocol giữ nguyên tiếng Anh; `ui._vi()` dịch các mẫu quen thuộc trước khi hiển thị: `New message from X (n unread)` → `Tin nhắn mới từ X (n chưa đọc)`, `X is online` → `X đã online`, `Listening on TCP port 5000` → `Đang nghe TCP cổng 5000`, `Left the chat` → `Đã rời cuộc chat`, `Sent f` → `Đã gửi f`, … Lỗi cú pháp lệnh nằm trong `UI/commands.py` nên viết tiếng Việt trực tiếp.
+
+### 5.6 Trạng thái hiển thị
 
 | Tình huống | Hiển thị |
 | :--- | :--- |
-| Peer mới | `[*] Khánh is online` (cyan) |
-| Peer đổi status | `[*] Khánh is now away` |
-| Peer mất tích / thoát | `[*] Khánh went offline` / `[*] Khánh left (BYEUDP)` |
-| Tin của mình | `[Vũ] nội dung` (nhãn xanh accent) |
-| Tin người khác | `[Khánh] nội dung` (nhãn cyan) |
-| Tin từ người không phải current | `[*] New message from Khánh (2 unread)`; khi `/chat` sang người đó thì in `[*] 2 unread message(s) from Khánh:` + các dòng cũ |
-| Lỗi người dùng | `[!] ...` (đỏ) — **không** crash: `Use /chat <name> first`, `No such user: X. Type /list`, `File not found: ...`, `Usage: /send <file>` |
-| Cảnh báo | `[!] ...` (vàng): mất kết nối, cổng trùng |
-| Gửi/nhận file | `[*] Sending ...`, mỗi 10%: `[*] file  [####----]  40%  1.0/2.4 MB`, xong: `Done.` / `Received ... -> downloads/...` |
+| Peer mới | `· Tuấn đã online` (cyan) |
+| Peer đổi status | `· Tuấn đã chuyển sang away` |
+| Peer mất tích / thoát | `· Tuấn đã offline` / `· Tuấn đã rời mạng` |
+| Tin của mình | bong bóng phải, nhãn xanh `Vũ · 21:02` |
+| Tin người khác | bong bóng trái, nhãn cyan `Tuấn · 21:02` |
+| Tin từ người không phải current | lưu vào `chat_histories[peer]`; `· Tin nhắn mới từ Tuấn (2 chưa đọc)` ở system log; badge `(2 tin nhắn mới)` ở cột trái; mở `/chat` peer đó thì xoá badge và hiện lại các bong bóng cũ |
+| Lỗi người dùng | `! …` (đỏ) — không crash: `Chưa chọn người để chat. Gõ /chat <tên> trước`, `Không có ai tên “X”`, `Không tìm thấy file: …` |
+| Cảnh báo | `! …` (vàng): mất kết nối, cổng trùng |
+| Gửi/nhận file | dòng tiến độ `⇅ f [████████░░] 80%` ghim ở đáy khung phải (cả 2 chế độ); kết thúc là một dòng system log `· Đã gửi f` / `· Đã nhận f từ Tuấn` |
 
-### 5.5 `/list`
+### 5.7 Bỏ qua lỗi khi tự `/leave`
 
-```
-╭─ Online (1) ─────────────────────────────────────────────────╮
-│    1. Khánh          127.0.0.1:5002        online            │
-╰──────────────────────────────────────────────────────────────╯
-```
-
-Số thứ tự dùng được cho `/chat 1`. Peer đang chat có dấu `▸`. Danh sách rỗng thì in gợi ý kiểm tra Wi-Fi/Firewall.
-
-### 5.6 `/help`
-
-Cột lệnh + mô tả, đúng 7 lệnh của đề. Mọi lệnh sai → `[!] Unknown command: /xyz. Type /help for the command list`.
+`UI/commands.py` gọi `ui.suppress_disconnect(tên_peer)` ngay trước khi backend đóng socket. Trong ~1.5 giây sau đó UI bỏ qua thông báo `X disconnected: [WinError 10053] …` do chính mình chủ động đóng. Cách đóng socket của backend **không đổi** — chỉ không in lỗi vô nghĩa.
 
 ## 6. Design tokens (terminal)
 
-Bảng màu lấy từ design system `ui-ux-pro-max` (OLED dark, accent green), quy đổi sang ANSI 256 cho terminal; chữ/khung dùng font mono mặc định của terminal (JetBrains Mono nếu người dùng cài).
+Bảng màu lấy từ design system `ui-ux-pro-max` (OLED dark, accent green), khai báo một lần trong `src/UI/tui.py` bằng `Style.from_dict(...)` rồi dùng theo class. prompt_toolkit tự chuyển sang màu console (Windows console API) nên **không còn mã ANSI thô trong text** — đây chính là lỗi cũ làm màn hình hiện `?[38;5;117m…`.
 
-| Token | Hex | ANSI | Dùng cho |
-| :--- | :--- | :--- | :--- |
-| accent | `#22C55E` | `38;5;41` | tin của mình, lệnh trong /help, `▸`, `Done.` |
-| notice (info) | `#38BDF8` | `38;5;117` | `[*]`, tin của peer khác |
-| destructive | `#EF4444` | `38;5;203` | lỗi `[!]` |
-| warning | `#F59E0B` | `38;5;214` | status `away`, cảnh báo |
-| muted | `#94A3B8` | `38;5;109` | IP:port, mô tả, gợi ý |
-| border | `#475569` | `38;5;240` | viền khung |
+| Token | Hex | Dùng cho |
+| :--- | :--- | :--- |
+| accent | `#22C55E` | tên mình, prompt, viền bong bóng của mình, online, lệnh trong /help |
+| notice | `#38BDF8` | nhãn tin của peer, thông báo hệ thống |
+| destructive | `#EF4444` | lỗi |
+| warning | `#F59E0B` | `away`, cảnh báo, badge chưa đọc |
+| muted | `#94A3B8` | tên peer, mô tả, footer modal |
+| dim | `#64748B` | viền khung, giờ, `ip:port`, gợi ý |
+| dialog | bg `#0F172A` | nền modal /help |
 
-Khi `stdout` bị pipe/redirect (test tự động, log), `ui` tự tắt màu để log sạch. Khung tự chuyển sang ASCII (`+-|`) nếu console không phải UTF-8.
+Chế độ plain (pipe) không màu để log test sạch.
 
 ## 7. Cách chạy & test
 
 ```bash
 pip install -r requirements.txt
-py src/lanchat.py --name Vũ                       # 2 máy cùng LAN
-py src/lanchat.py --name Vũ --port 5001 --bcast 127.255.255.255   # nhiều bản 1 máy
+py src/lanchat.py --name Vũ                 # chạy trong LAN
+py src/lanchat.py --name Vũ --port 5001     # nhiều bản 1 máy: mỗi bản 1 cổng
 ```
 
 - 2 máy: cả hai chạy lệnh đầu, cho Python qua Windows Firewall, dùng hotspot điện thoại nếu Wi-Fi trường chặn broadcast.
-- 1 máy: mỗi bản một `--port` khác nhau, **bắt buộc** `--bcast 127.255.255.255`.
+- 1 máy: mỗi bản một `--port` khác nhau. Discovery broadcast theo từng interface (psutil) nên hai bản trên cùng một máy có thể không thấy nhau tuỳ máy — muốn test chat/file ngay trên 1 máy thì dùng peer giả hoặc 2 máy/hotspot.
 
 ### Checklist checkpoint 1 (T5 19/11, sau 15:30)
 
@@ -212,7 +231,7 @@ py src/lanchat.py --name Vũ --port 5001 --bcast 127.255.255.255   # nhiều b�
 1. **WinError 10054 khi gửi file**: stub cho bên nhận trả `HI` trên *kết nối file*; bên gửi không đọc → đóng socket lúc còn dữ liệu chưa đọc → Windows gửi `RST` thay vì `FIN` → bên nhận mất file. Sửa: kết nối `purpose=file` **không trả HI**.
 2. **Kết nối file xóa nhầm kết nối chat**: receiver của file dùng chung `key=(ip, tcp_port)` với peer, nếu `finally` xóa `connections[key]` thì bảng chat mất socket. Sửa: chỉ dọn khi receiver đã **đăng ký** kết nối chat.
 3. **Bind trùng cổng trên Windows**: `SO_REUSEADDR` trên Windows cho phép hai tiến trình cùng bind một cổng (khác Linux). Sửa: TCP listener dùng `SO_EXCLUSIVEADDRUSE` trên Windows, `SO_REUSEADDR` trên Linux/macOS. UDP listener thì vẫn cần `SO_REUSEADDR` để nhiều bản cùng nghe 9999.
-4. **Màu in ra thành `?[38;5;117m...`**: `patch_stdout` mặc định (`raw=False`) chạy `Vt100_Output.write()` → `data.replace("\x1b", "?")` để "an toàn", nên mã màu ANSI của `ui.py` bị phá. Sửa: `patch_stdout(raw=True)` trong `lanchat.py` — dùng chung đường `write_raw` với renderer của prompt_toolkit (màu console do prompt_toolkit dịch).
+4. ~~**Màu in ra thành `?[38;5;117m...`**~~ (đã thay bằng TUI full-screen ở mục 5, không còn ANSI thô): `patch_stdout` mặc định (`raw=False`) chạy `Vt100_Output.write()` → `data.replace("\x1b", "?")` để "an toàn", nên mã màu ANSI của `ui.py` bị phá. Sửa: `patch_stdout(raw=True)` trong `lanchat.py` — dùng chung đường `write_raw` với renderer của prompt_toolkit (màu console do prompt_toolkit dịch).
 
 ## 9. Kết quả test thật (17/11/2026, Windows 11, Python 3.13.7, 2 instance 1 máy)
 
@@ -228,6 +247,21 @@ py src/lanchat.py --name Vũ --port 5001 --bcast 127.255.255.255   # nhiều b�
 | BYEUDP khi `/quit` | ✅ máy kia xóa ngay, không chờ timeout |
 | Cổng TCP trùng | ✅ báo lỗi + gợi ý `--port`, exit code 1 |
 | Lệnh sai / thiếu tham số | ✅ 7 lỗi đều ra thông báo đúng, không crash |
+
+### 9.1 Giao diện full-screen (23/11/2026, test headless bằng pipe input + Vt100 output)
+
+| Kịch bản | Kết quả |
+| :--- | :--- |
+| Khung 26×100 hiển thị đúng 4 khung (header / online / chat / input), không tràn | ✅ |
+| Bong bóng: tin đến canh trái, tin của mình canh phải | ✅ |
+| `/help` mở modal giữa màn hình; phím bất kỳ đóng, focus về ô nhập | ✅ |
+| Tin đến khi đang gõ không phá nội dung ô nhập (event qua ChatModel) | ✅ |
+| Chat 2 chiều + gửi file 234 000 byte với peer giả (TCP/UDP thật) | ✅ hash khớp |
+| `/leave` không hiện `WinError 10053`; peer chủ động ngắt vẫn báo | ✅ |
+| System Logs: chưa chat/sau `/leave` chỉ hiện log, không còn bong bóng | ✅ |
+| `/chat` peer: tiêu đề đổi đúng, nạp lại lịch sử riêng của peer đó; lịch sử trống hiện gợi ý mờ | ✅ |
+| Tin từ peer khác khi đang chat: vào `chat_histories[peer]` + system log + badge sidebar | ✅ |
+| Chế độ plain (pipe) giữ nguyên định dạng log cũ | ✅ |
 
 ## 10. Việc còn lại theo owner
 
