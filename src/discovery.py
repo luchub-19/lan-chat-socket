@@ -15,7 +15,7 @@ those, see `state.peer_identity`.
 import socket
 import threading
 import time
-
+import ipaddress
 import psutil
 
 try:
@@ -68,10 +68,18 @@ def _broadcast_addresses() -> list[str]:
     """Broadcast address of every non-loopback interface, without duplicates."""
     found = []
     for address in _interface_addresses():
-        if address.broadcast and address.address != "127.0.0.1" and address.broadcast not in found:
-            found.append(address.broadcast)
+        if address.address == "127.0.0.1":
+            continue
+        bcast = address.broadcast
+        if not bcast and address.netmask:
+            try:
+                net = ipaddress.IPv4Interface(f"{address.address}/{address.netmask}").network
+                bcast = str(net.broadcast_address)
+            except ValueError:
+                continue
+        if bcast and bcast not in found:
+            found.append(bcast)
     return found
-
 
 def _local_addresses() -> set[str]:
     return {address.address for address in _interface_addresses()}
