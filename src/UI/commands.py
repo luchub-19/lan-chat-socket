@@ -21,9 +21,12 @@ except ImportError:
 
 
 def handle_line(line: str) -> None:
-    """Route one input line: plain text -> chat message, '/word' -> command."""
+    """Điều tuyến một dòng nhập: chữ thường -> tin nhắn, '/word' -> lệnh."""
     line = line.strip()
     if not line:
+        return
+    if line == "/":                                # "/" một mình = mở trợ giúp
+        _cmd_help("")
         return
     if not line.startswith("/"):
         chat.send_message(line)
@@ -32,7 +35,7 @@ def handle_line(line: str) -> None:
     word, _, argument = line.partition(" ")
     entry = COMMANDS.get(word.lower())
     if entry is None:
-        ui.warn(f"Unknown command: {word.lower()}. Type /help for the command list")
+        ui.warn(f"Lệnh không hợp lệ: {word.lower()}. Gõ /help để xem danh sách lệnh")
         return
     entry[2](argument.strip())
 
@@ -54,11 +57,11 @@ def _cmd_list(_argument: str) -> None:
 
 def _cmd_chat(argument: str) -> None:
     if not argument:
-        ui.error("Usage: /chat <name|number>. Type /list to see who is online")
+        ui.error("Cách dùng: /chat <tên|số>. Gõ /list để xem ai đang online")
         return
     key = discovery.find_peer(argument)
     if key is None:
-        ui.error(f"No such user: {argument}. Type /list")
+        ui.error(f"Không có ai tên “{argument}”. Gõ /list để xem ai đang online")
         return
     chat.open_chat(key)
     with state.lock:
@@ -69,29 +72,38 @@ def _cmd_chat(argument: str) -> None:
 
 def _cmd_send(argument: str) -> None:
     if not argument:
-        ui.error("Usage: /send <file>")
+        ui.error("Cách dùng: /send <file>")
         return
     with state.lock:
         key = state.current
     if key is None:
-        ui.error("You are not in a chat. Use /chat <name> first")
+        ui.error("Chưa chọn người để chat. Gõ /chat <tên> trước")
         return
     filetransfer.send_file(key, argument)
 
 
 def _cmd_leave(_argument: str) -> None:
+    with state.lock:
+        key = state.current
+        peer = state.peers.get(key, {}).get("name") if key is not None else None
+    if key is None:
+        ui.notice("Bạn chưa ở trong cuộc chat nào")
+        return
+    # Backend báo "{peer} disconnected: [WinError 10053]" khi chính mình đóng
+    # socket — UI bỏ qua thông báo đó vì đây là hành động chủ động.
+    ui.suppress_disconnect(peer)
     chat.leave_chat()
 
 
 def _cmd_status(argument: str) -> None:
     status = argument.lower()
     if status not in ("online", "away"):
-        ui.error("Usage: /status online|away")
+        ui.error("Cách dùng: /status online|away")
         return
     with state.lock:
         state.me["status"] = status
     discovery.send_presence_now()                     # gửi ngay, không chờ 3 giây
-    ui.notice(f"Your status is now {status}")
+    ui.notice(f"Đã đổi trạng thái: {status}")
 
 
 def _cmd_quit(_argument: str) -> None:
@@ -105,6 +117,6 @@ COMMANDS = {
     "/send": ("/send <file>", "Gửi file cho người đang chat", _cmd_send),
     "/leave": ("/leave", "Đóng cuộc chat hiện tại", _cmd_leave),
     "/status": ("/status online|away", "Đổi trạng thái của bạn (UDP)", _cmd_status),
-    "/help": ("/help", "Hiện danh sách này", _cmd_help),
+    "/help": ("/help", "Hiện danh sách lệnh", _cmd_help),
     "/quit": ("/quit", "Thoát chương trình", _cmd_quit),
 }

@@ -1,217 +1,91 @@
 """
-Giao diện terminal — owner: Vũ.
+Lớp giao diện — owner: Vũ.
 
-Nguyên tắc:
-1. MỌI thread in ra màn hình qua `show()`; không ai gọi `print()` trực tiếp.
-   `show()` có lock riêng nên hai thread không chen chữ vào nhau.
-2. `lanchat.py` bọc vòng lặp nhập trong `patch_stdout()` của prompt_toolkit:
-   khi thread khác in, prompt_toolkit tự xóa dòng đang gõ, in tin lên trên rồi
-   vẽ lại prompt + phần đã gõ. Nhờ vậy gõ phím không bị vỡ.
-3. Không màu khi stdout bị pipe/redirect (log test sạch, không lẫn mã ANSI).
+Đây là cửa duy nhất mà các module khác dùng để nói chuyện với người dùng:
+`notice()`, `warn()`, `error()`, `chat_line()`, `progress()`... Backend không
+biết gì về cách hiển thị, nên thay giao diện không phải sửa một dòng socket nào.
 
-Bảng màu lấy từ design system ui-ux-pro-max (OLED dark, accent green) và được
-quy đổi sang 256-color cho terminal — xem docs/khung-ung-dung.md mục 6.
+Hai chế độ:
+* **Full-screen TUI** (`UI/tui.py`) khi chạy trong terminal thật: header, cột
+  online, khung chat bong bóng, ô nhập cố định, modal /help.
+* **Plain** khi stdin/stdout bị pipe (test tự động, log): in từng dòng như cũ.
 
-File này chỉ HIỂN THỊ: nó đọc `state` nhưng không bao giờ sửa `state` ngoài
-việc dọn tin chưa đọc trong show_history().
+Mọi thread được phép gọi các hàm ở đây. TUI nhận sự kiện qua ChatModel (có lock)
+và tự redraw; plain in trực tiếp.
+
+File này chỉ đọc `state` để hiển thị (peers/current/unread/me) và dọn
+`state.history` trong `show_history()` — không mở socket, không sửa dữ liệu mạng.
 """
 
-import re
-import shutil
+from __future__ import annotations
+
 import sys
 import threading
 import time
-from typing import NamedTuple
 
-from prompt_toolkit import PromptSession
-from prompt_toolkit.formatted_text import FormattedText
-from prompt_toolkit.styles import Style
+# Hai cách import: `python -m src.lanchat` (package) và `py src/lanchat.py`
+# (src/ nằm trên sys.path -> UI là package top-level, không có `..`).
+try:
+    from . import tui as _tui_mod
+except ImportError:  # pragma: no cover
+    import tui as _tui_mod  # type: ignore[no-redef]
 
 try:
     from .. import state
-except ImportError:
-    import state
+except ImportError:  # pragma: no cover
+    import state  # type: ignore[no-redef]
 
-# ------------------------------------------------------- Design tokens ----
-# prompt_toolkit styles (prompt + bottom toolbar).
-STYLE = Style.from_dict(
-    {
-        "prompt": "bold #22c55e",       # accent
-        "hint": "#64748b",              # muted dim
-        "toolbar": "bg:#1b2336 #94a3b8",
-        "toolbar-accent": "bg:#1b2336 #22c55e",
-        "toolbar-warn": "bg:#1b2336 #f59e0b",
-    }
-)
+# ---------------------------------------------------------------- Trạng thái ----
+_app: "_tui_mod.TuiApp | None" = None      # TUI đang chạy (None = plain)
+_pending: list = []                        # sự kiện chờ tới khi TUI bật
+_tui_enabled: bool | None = None           # None = chưa kiểm tra
+_progress_last: dict[str, int] = {}         # plain mode: mốc 10% đã in
+_suppress_until = 0.0                       # cửa sổ bỏ qua "disconnected"
+_suppress_name: str | None = None
+_lock = threading.Lock()
 
-# Raw ANSI colours for lines printed by show(); unused when not a terminal.
-_COLOR = sys.stdout.isatty()
-_UNICODE = "utf" in (getattr(sys.stdout, "encoding", "") or "").lower()
-_RESET = "\033[0m"
-_C = {
-    "accent": "\033[38;5;41m",     # #22C55E
-    "error": "\033[38;5;203m",     # #EF4444
-    "notice": "\033[38;5;117m",    # #38BDF8 (info token, mở rộng của palette)
-    "muted": "\033[38;5;109m",     # #94A3B8
-    "warn": "\033[38;5;214m",      # #F59E0B
-    "dim": "\033[38;5;240m",       # #475569
-}
-_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
-
-# Lock của riêng phần in. KHÔNG dùng chung với state.lock để tránh treo chéo:
-# nếu một thread vừa giữ state.lock vừa chờ in, thread khác in xong chờ
-# state.lock sẽ deadlock.
-_ui_lock = threading.Lock()
-
-# File name -> last progress step (0..10) printed, so each 10% prints once.
-_progress_last = {}
-
-
-def _paint(text: str, key: str = "") -> str:
-    if not _COLOR or not key:
-        return text
-    code = _C.get(key, "")
-    return f"{code}{text}{_RESET}" if code else text
+# ------------------------------------------------------- Bản dịch hiển thị ----
+# Backend gửi thông báo tiếng Anh (wire protocol giữ nguyên); UI đổi sang tiếng
+# Việt ở đây. Chỉ thay chữ hiển thị, không đổi gói tin.
+_RULES = [
+    (r"^New message from (.+?) \((\d+) unread\)$", r"Tin nhắn mới từ \1 (\2 chưa đọc)"),
+    (r"^(.+) is online$", r"\1 đã online"),
+    (r"^(.+) is now online$", r"\1 đã online trở lại"),
+    (r"^(.+) is now away$", r"\1 đã chuyển sang away"),
+    (r"^(.+) left \(BYEUDP\)$", r"\1 đã rời mạng"),
+    (r"^(.+) went offline$", r"\1 đã offline"),
+    (r"^Listening on TCP port (\d+)$", r"Đang nghe TCP cổng \1"),
+    (r"^Broadcasting presence on UDP port (\d+)$", r"Đang phát hiện diện UDP cổng \1"),
+    (r"^Presence interval ([\d.]+)s, timeout ([\d.]+)s$", r"Chu kỳ \1 giây, timeout \2 giây"),
+    (r"^Chatting with (.+)$", r"Đang chat với \1"),
+    (r"^Connected to (.+)$", r"Đã kết nối tới \1"),
+    (r"^Left the chat$", "Đã rời cuộc chat"),
+    (r"^Sent (.+)$", r"Đã gửi \1"),
+    (r"^Received (.+) from (.+)$", r"Đã nhận \1 từ \2"),
+    (r"^(.+) disconnected: (.+)$", r"\1 đã ngắt kết nối: \2"),
+    (r"^Message failed: (.+)$", r"Gửi tin thất bại: \1"),
+    (r"^Cannot chat with (.+?): (.+)$", r"Không chat được với \1: \2"),
+    (r"^Use /chat <name> first$", "Chưa chọn người để chat. Gõ /chat <tên> trước"),
+    (r"^File not found: (.+)$", r"Không tìm thấy file: \1"),
+    (r"^File send failed: (.+)$", r"Gửi file thất bại: \1"),
+    (r"^File receive failed: (.+)$", r"Nhận file thất bại: \1"),
+    (r"^Port already in use\?.*$", "Cổng đã có người dùng, thử --port khác"),
+    (r"^Cannot listen on TCP port (\d+): (.+)$", r"Không nghe được cổng TCP \1: \2"),
+    (r"^Cannot open UDP port (\d+): (.+)$", r"Không mở được cổng UDP \1: \2"),
+]
 
 
-def show(text: str = "", key: str = "") -> None:
-    """In một dòng — hàm duy nhất mà mọi thread được phép dùng."""
-    with _ui_lock:
-        print(_paint(text, key), flush=True)
+def _vi(text: str) -> str:
+    """Đổi các câu thông báo quen thuộc của backend sang tiếng Việt."""
+    import re
+
+    for pattern, replacement in _RULES:
+        if re.match(pattern, text):
+            return re.sub(pattern, replacement, text)
+    return text
 
 
-# ------------------------------------------------------------ Thông báo ----
-def notice(text: str) -> None:
-    """Dòng hệ thống: online/offline, đã kết nối, tin mới..."""
-    show(f"[*] {text}", "notice")
-
-
-def warn(text: str) -> None:
-    """Cảnh báo không chặn chương trình."""
-    show(f"[!] {text}", "warn")
-
-
-def error(text: str) -> None:
-    """Lỗi người dùng thấy được — chương trình vẫn chạy tiếp."""
-    show(f"[!] {text}", "error")
-
-
-# ------------------------------------------------------------- Hội thoại ----
-def chat_line(name: str, text: str, mine: bool = False) -> None:
-    """Một dòng chat: HH:MM [Tên] nội dung. Của mình = xanh, của người khác = cyan."""
-    stamp = _paint(time.strftime("%H:%M"), "dim")
-    label = _paint(f"[{name}]", "accent" if mine else "notice")
-    show(f"{stamp} {label} {text}")
-
-
-def show_history(key) -> None:
-    """Print (once) the messages that arrived while this chat was not open."""
-    with state.lock:
-        lines = state.history.pop(key, [])
-        state.unread.pop(key, None)
-    if not lines:
-        return
-    show(_paint(f"── {len(lines)} tin nhắn chưa đọc ──", "dim"))
-    for line in lines:
-        show(line)
-    show(_paint("──", "dim"))
-
-
-# ---------------------------------------------------------------- Khung ----
-def _width() -> int:
-    """Panel width follows the terminal (clamped), so narrow windows don't wrap."""
-    cols = shutil.get_terminal_size((80, 24)).columns
-    return max(44, min(cols - 2, 78))
-
-
-def _visible_len(text: str) -> int:
-    """Độ dài khi hiển thị (bỏ mã màu ANSI) để canh khung cho đúng."""
-    return len(_ANSI_RE.sub("", text))
-
-
-def _clip(text: str, width: int) -> str:
-    """Cắt bớt nếu dài hơn width; cắt thì bỏ màu để khỏi lẫn mã ANSI."""
-    if _visible_len(text) <= width:
-        return text
-    plain = _ANSI_RE.sub("", text)
-    return plain[: width - 1] + ("…" if _UNICODE else "~")
-
-
-def _panel(title: str, lines: list[str]) -> None:
-    """In khung có tiêu đề: tiêu đề gắn vào đường viền trên."""
-    width = _width()
-    if _UNICODE:
-        head = "╭─ " + title + " " + "─" * max(0, width - len(title) - 3) + "╮"
-        bottom = "╰" + "─" * width + "╯"
-        bar = "│"
-    else:
-        head = "+- " + title + " " + "-" * max(0, width - len(title) - 3) + "+"
-        bottom = "+" + "-" * width + "+"
-        bar = "|"
-    show(_paint(head, "dim"))
-    for line in lines:
-        line = _clip(line, width - 1)
-        pad = " " * max(0, width - 1 - _visible_len(line))
-        show(f"{_paint(bar, 'dim')} {line}{pad}{_paint(bar, 'dim')}")
-    show(_paint(bottom, "dim"))
-
-
-# --------------------------------------------------------------- Banner ----
-def banner(me: dict) -> None:
-    """Màn hình chào: tên, cổng, cách dùng nhanh."""
-    lines = [
-        _paint("TCP chat + file · UDP discovery · không server trung tâm", "muted"),
-        f"{_paint(me['name'], 'accent')} {_paint('·', 'dim')} "
-        f"TCP :{me['port']} {_paint('·', 'dim')} "
-        f"UDP :{me['udp_port']}",
-        "",
-        f"{_paint('/help', 'accent')} xem lệnh {_paint('·', 'dim')} "
-        f"{_paint('/list', 'accent')} xem ai online {_paint('·', 'dim')} "
-        f"Ctrl+C để thoát",
-    ]
-    _panel("LAN CHAT · peer-to-peer", lines)
-
-
-def goodbye(me: dict) -> None:
-    _panel("BYE", [f"{_paint(me['name'], 'accent')} đã thoát. Hẹn gặp lại!"])
-
-
-# ------------------------------------------------------------ Danh sách ----
-def peers_panel(rows: list[tuple], current_key) -> None:
-    """rows: [(key, name, ip, port, status), ...] đã sắp thứ tự."""
-    with state.lock:
-        unread = dict(state.unread)
-    lines = []
-    if not rows:
-        lines.append(_paint("Chưa thấy ai online. Chờ 3 giây hoặc kiểm tra Wi-Fi/Firewall.", "muted"))
-    for index, (key, name, ip, port, status) in enumerate(rows, start=1):
-        mark = _paint("▸" if _UNICODE else ">", "accent") if key == current_key else " "
-        status_key = "accent" if status == "online" else "warn"
-        addr = f"{ip}:{port}"
-        pad = " " * max(0, 21 - len(addr))
-        count = unread.get(key, 0)
-        badge = _paint(f"  ({count} mới)", "warn") if count else ""
-        lines.append(
-            f"{mark} {index:>2}. {name[:14]:<14} {addr}{pad} "
-            f"{_paint(status, status_key)}{badge}"
-        )
-    _panel(f"Online ({len(rows)})", lines)
-    if current_key is not None:
-        show(f"  {_paint('▸', 'accent')} đang chat với peer đánh dấu ▸", "muted")
-
-
-def help_panel(rows: list[tuple[str, str]]) -> None:
-    """rows: [(usage, description), ...] — supplied by commands.py (its single table)."""
-    lines = []
-    for usage, description in rows:
-        gap = " " * max(2, 22 - len(usage))
-        lines.append(f"  {_paint(usage, 'accent')}{gap}{description}")
-    lines.append("")
-    lines.append(_paint("Gõ chữ thường (không có /) để gửi tin cho người đang chat.", "muted"))
-    _panel("Commands", lines)
-
-
-# -------------------------------------------------------------- Tiến độ ----
+# --------------------------------------------------------------- Tiện ích ----
 def human_size(nbytes: int) -> str:
     """1048576 -> '1.0 MB' cho dòng tiến độ."""
     if nbytes < 1024:
@@ -224,78 +98,227 @@ def human_size(nbytes: int) -> str:
     return f"{size / 1024:.1f} GB"
 
 
+def _plain(line: str = "") -> None:
+    try:
+        print(line, flush=True)
+    except (OSError, ValueError):
+        pass
+
+
+def _tui_ready() -> bool:
+    global _tui_enabled
+    if _tui_enabled is None:
+        try:
+            _tui_enabled = bool(sys.stdin.isatty() and sys.stdout.isatty())
+        except (OSError, ValueError):
+            _tui_enabled = False
+    return _tui_enabled
+
+
+def _emit(kind: str, text: str, **meta) -> None:
+    """Đẩy một sự kiện vào TUI (hoặc buffer nếu TUI chưa chạy)."""
+    entry = _tui_mod.Entry(kind, time.strftime("%H:%M"), text=text, **meta)
+    if not _tui_ready():
+        if kind == "msg":                     # plain mode: giữ dạng "HH:MM [Tên] ..."
+            _plain(f'{entry.ts} [{meta.get("name", "?")}] {text}')
+        else:
+            _emit_plain(kind, text)
+        return
+    with _lock:
+        app = _app
+        if app is None:
+            _pending.append(entry)
+            # Lỗi trước khi TUI kịp bật (vd. cổng bận) vẫn phải nhìn thấy được.
+            if kind in ("error", "warn"):
+                _plain(("[!] " if kind == "error" else "[!] ") + text)
+            return
+    app.model.add(entry)
+
+
+def _emit_plain(kind: str, text: str) -> None:
+    marker = {"error": "[!]", "warn": "[!]", "notice": "[*]", "history": "   "}.get(
+        kind, "[*]"
+    )
+    _plain(f"{marker} {text}")
+
+
+# ------------------------------------------------------------ API hiển thị ----
+def show(text: str = "", key: str = "") -> None:
+    """Một dòng bất kỳ; giữ cho tương thích với code cũ."""
+    kind = {"error": "error", "warn": "warn"}.get(key, "notice")
+    _emit(kind, text)
+
+
+def notice(text: str) -> None:
+    """Dòng hệ thống: online/offline, đã kết nối, tin mới..."""
+    _emit("notice", _vi(text))
+
+
+def warn(text: str) -> None:
+    """Cảnh báo không chặn chương trình."""
+    if _is_suppressed(text):
+        return
+    _emit("warn", _vi(text))
+
+
+def error(text: str) -> None:
+    """Lỗi người dùng thấy được — chương trình vẫn chạy tiếp."""
+    _emit("error", _vi(text))
+
+
+def chat_line(name: str, text: str, mine: bool = False) -> None:
+    """Một tin nhắn; TUI vẽ bong bóng trái (peer) / phải (mình)."""
+    _emit("msg", text, name=name, mine=mine)
+
+
+def show_history(key) -> None:
+    """In các tin nhắn đến khi cuộc chat chưa mở (backend đã lưu trong state)."""
+    with state.lock:
+        lines = state.history.pop(key, [])
+        state.unread.pop(key, None)
+    if not lines:
+        return
+    notice(f"{len(lines)} tin nhắn chưa đọc")
+    for line in lines:
+        _emit("history", line)
+
+
 def progress(name: str, done: int, total: int) -> None:
-    """In % tiến độ, mỗi 10% một lần (theo đặc tả) để màn hình không bị loạn."""
+    """Tiến độ truyền file, một dòng cập nhật tại chỗ."""
     total = max(total, 1)
-    finished = done >= total
+    done = min(done, total)
+    if _tui_ready():
+        with _lock:
+            app = _app
+        if app is not None:
+            app.model.add_progress(name, done, total)
+            return
     step = min(10, done * 10 // total)
-    if _progress_last.get(name) == step and not finished:
+    if _progress_last.get(name) == step and done < total:
         return
     _progress_last[name] = step
-    filled = step * 2                                  # 20 ô cho 10 mức
-    bar = "#" * filled + "-" * (20 - filled)
-    line = f"[*] {name}  [{bar}] {step * 10:3d}%  {human_size(done)}/{human_size(total)}"
-    if finished:
-        line += "  " + _paint("Done.", "accent")
-        _progress_last.pop(name, None)                 # allow the same name again
-    show(line)
+    if done >= total:
+        _progress_last.pop(name, None)
+    bar = "█" * step + "░" * (10 - step)
+    _plain(f"[*] {name}  [{bar}] {step * 10:3d}%  {human_size(done)}/{human_size(total)}")
 
 
-# ------------------------------------------------------- Vòng lặp nhập ----
-class _Snapshot(NamedTuple):
-    name: str
-    status: str
-    online: int                 # distinct peers (not distinct IPs)
-    chat_with: str | None       # display name of the open chat, if any
+def progress_reset(name: str) -> None:
+    _progress_last.pop(name, None)
 
 
-def _snapshot() -> _Snapshot:
-    """One consistent read of everything the prompt and toolbar show."""
-    with state.lock:
-        current = state.current
-        online = len({state.peer_identity(k, i) for k, i in state.peers.items()})
-        chat_with = None
-        if current is not None:
-            chat_with = state.peers.get(current, {}).get("name") or state.connections.get(
-                current, {}
-            ).get("name")
-        return _Snapshot(state.me["name"], state.me["status"], online, chat_with)
+def peers_panel(rows: list[tuple], current_key) -> None:
+    """TUI: cột online luôn hiển thị nên chỉ cần nhắc redraw."""
+    if _tui_ready():
+        with _lock:
+            app = _app
+        if app is not None:
+            app._invalidate()
+            return
+    _plain("")
+    _plain(f"Online ({len(rows)}):")
+    if not rows:
+        _plain("  Chưa thấy ai online.")
+    for index, (key, name, ip, port, status) in enumerate(rows, start=1):
+        active = "▸" if current_key is not None and key == current_key else " "
+        _plain(f" {active}{index:>2}. {name:<14} {ip}:{port}  {status}")
+    _plain("")
 
 
-def _prompt_message():
-    chat_with = _snapshot().chat_with
-    if chat_with:
-        return FormattedText([("class:prompt", f"[{chat_with}] "), ("class:hint", "> ")])
-    return FormattedText([("class:hint", "> ")])
+def help_panel(rows: list[tuple[str, str]]) -> None:
+    """TUI: mở modal giữa màn hình; plain: in bảng lệnh như cũ."""
+    if _tui_ready():
+        with _lock:
+            app = _app
+        if app is not None:
+            app.show_help(rows)
+            return
+    _plain("")
+    _plain("Commands")
+    for usage, description in rows:
+        _plain(f"  {usage:<24} {description}")
+    _plain("")
+    _plain("  Gõ chữ thường (không có /) để gửi tin cho người đang chat.")
+    _plain("")
 
 
-def _toolbar():
-    snap = _snapshot()
-    status_style = "class:toolbar-accent" if snap.status == "online" else "class:toolbar-warn"
-    chat_part = f"chat: {snap.chat_with}" if snap.chat_with else "chat: —"
-    return FormattedText(
-        [
-            ("class:toolbar", f" {snap.name} "),
-            (status_style, f" {snap.status} "),
-            ("class:toolbar", f" online: {snap.online}  {chat_part}  /help "),
-        ]
-    )
+def banner(me: dict) -> None:
+    """TUI: không in gì (header lấy từ state.me); plain: khung chào."""
+    if _tui_ready():
+        return
+    _plain("")
+    _plain("┌─ LAN CHAT · peer-to-peer ─────────────────────────────┐")
+    _plain(f"│ {me['name']} · TCP :{me['port']} · UDP :{me['udp_port']}")
+    _plain("│ /help xem lệnh · /list xem ai online · Ctrl+C để thoát")
+    _plain("└────────────────────────────────────────────────────────┘")
 
 
-def run_prompt(on_line) -> None:
-    """Vòng lặp nhập. `on_line(text)` xử lý từng dòng (commands.handle_line)."""
-    if not sys.stdin.isatty():
-        # Chế độ ống/không tương tác (test tự động, CI): đọc stdin thường.
-        for raw in sys.stdin:
-            on_line(raw.rstrip("\n"))
-            if state.shutdown.is_set():
-                return
+def goodbye(me: dict) -> None:
+    _plain("")
+    _plain(f"[*] {me.get('name', '')} đã thoát. Hẹn gặp lại!")
+
+
+# ------------------------------------------------ Bỏ qua lỗi khi tự /leave ----
+def suppress_disconnect(name: str | None = None, seconds: float = 1.5) -> None:
+    """Bỏ qua thông báo '<peer> disconnected: ...' ngay sau khi tự /leave.
+
+    Không đổi cách đóng socket: backend vẫn báo y như cũ, chỉ UI không hiển thị
+    lỗi WinError 10053 do chính mình vừa chủ động đóng kết nối.
+    """
+    global _suppress_until, _suppress_name
+    _suppress_until = time.monotonic() + max(0.0, seconds)
+    _suppress_name = name
+
+
+def _is_suppressed(text: str) -> bool:
+    if time.monotonic() > _suppress_until:
+        return False
+    if "disconnected" not in text:
+        return False
+    if _suppress_name is not None and _suppress_name not in text:
+        return False
+    return True
+
+
+# ------------------------------------------------------------ Vòng lặp nhập ----
+def run_prompt(on_line, input=None, output=None) -> None:
+    """Đưa bàn phím cho người dùng. TUI nếu có terminal thật, ngược lại plain."""
+    global _app, _tui_enabled
+    if not _tui_ready():
+        _run_plain(on_line)
         return
 
-    session = PromptSession(style=STYLE, bottom_toolbar=_toolbar)
-    while not state.shutdown.is_set():
-        try:
-            line = session.prompt(_prompt_message)
-        except (EOFError, KeyboardInterrupt):
+    try:
+        app = _tui_mod.TuiApp(on_line)
+    except Exception as exc:  # prompt_toolkit không dựng được -> dùng plain
+        _tui_enabled = False
+        _plain(f"[!] Không mở được giao diện full-screen ({exc}). Chạy chế độ thường.")
+        _run_plain(on_line)
+        return
+
+    with _lock:
+        _app = app
+        pending = list(_pending)
+        _pending.clear()
+    for entry in pending:
+        app.model.add(entry)
+
+    try:
+        app.run(input=input, output=output)
+    except KeyboardInterrupt:
+        pass
+    except Exception as exc:
+        _tui_enabled = False
+        _plain(f"[!] Giao diện full-screen lỗi ({exc}). Chạy chế độ thường.")
+        _run_plain(on_line)
+    finally:
+        with _lock:
+            _app = None
+
+
+def _run_plain(on_line) -> None:
+    """Chế độ ống/không console: đọc stdin, in từng dòng như trước đây."""
+    for raw in sys.stdin:
+        on_line(raw.rstrip("\n"))
+        if state.shutdown.is_set():
             return
-        on_line(line)

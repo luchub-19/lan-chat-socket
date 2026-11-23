@@ -15,9 +15,6 @@ bàn phím cho ui.run_prompt(). Mọi logic nằm ở module khác:
 
 import argparse
 import sys
-from contextlib import nullcontext
-
-from prompt_toolkit.patch_stdout import patch_stdout
 
 # Dual import: package form (`python -m src.lanchat`) first, then the flat form
 # used by `py src/lanchat.py`, where src/ itself is on sys.path.
@@ -87,14 +84,11 @@ def main(argv=None) -> int:
         return 1
     discovery.start_discovery()
 
+    # ui.run_prompt tự chọn TUI full-screen (terminal thật) hay chế độ plain
+    # (stdin/stdout bị pipe). Không cần patch_stdout nữa: TUI quản lý toàn màn
+    # hình, còn chế độ plain in thẳng ra stdout.
     try:
-        # patch_stdout chỉ có nghĩa khi có console thật; khi pipe/redirect thì
-        # prompt_toolkit không tìm được Windows console buffer -> bỏ qua.
-        # raw=True: ui.py tự ghi mã ANSI (màu). Mặc định raw=False sẽ đổi ESC
-        # thành '?' (Vt100_Output.write) -> màn hình hiện "?[38;5;117m...".
-        console = patch_stdout(raw=True) if sys.stdout.isatty() else nullcontext()
-        with console:
-            ui.run_prompt(commands.handle_line)
+        ui.run_prompt(commands.handle_line)
     except KeyboardInterrupt:
         pass
     finally:

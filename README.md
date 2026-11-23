@@ -37,9 +37,14 @@ py src/lanchat.py --name Vũ
 Chạy nhiều bản trên **một** máy để test (mỗi bản một cổng TCP khác nhau):
 
 ```bash
-py src/lanchat.py --name Vũ     --port 5001 --bcast 127.255.255.255
-py src/lanchat.py --name Khánh  --port 5002 --bcast 127.255.255.255
+py src/lanchat.py --name Vũ     --port 5001
+py src/lanchat.py --name Khánh  --port 5002
 ```
+
+Giao diện full-screen: header + trạng thái, cột **Online peers**, khung chat bong bóng
+(trái = peer, phải = mình), ô nhập cố định ở đáy. `/help` mở modal giữa màn hình —
+nhấn phím bất kỳ để đóng. PageUp/PageDown cuộn lịch sử chat; Ctrl+C thoát.
+Khi stdin/stdout bị pipe (test tự động) chương trình tự chuyển sang chế độ in từng dòng.
 
 Trong chương trình: `/help` xem lệnh, `/list` xem ai online, `/chat <tên|số>` mở chat,
 gõ chữ thường để gửi tin, `/send <file>` gửi file, `/status online|away` đổi trạng thái, `/quit` thoát.
