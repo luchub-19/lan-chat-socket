@@ -1,4 +1,16 @@
-"""UDP presence discovery for the LAN chat application."""
+"""UDP presence discovery for the LAN chat application.
+
+Three daemon threads run while discovery is started:
+
+    _broadcaster  every BROADCAST_INTERVAL: send HELLO to each interface's
+                  broadcast address
+    _listen_loop  receive HELLO / BYEUDP from others and update state.peers
+    _reaper       every REAPER_INTERVAL: drop peers silent for > PEER_TIMEOUT
+
+A peer's key in `state.peers` is (ip, tcp_port). One real peer can appear under
+several keys (one per interface it broadcasts on); `list_peers()` collapses
+those, see `state.peer_identity`.
+"""
 
 import socket
 import threading
@@ -7,21 +19,27 @@ import time
 import psutil
 
 try:
-    from . import config, state
+    from . import config, protocol, state
     from .UI import ui
 except ImportError:
     import config
+    import protocol
     import state
     from UI import ui
 
 
-_lock = threading.Lock()
-_stop_event = threading.Event()
+_lock = threading.Lock()                 # guards the two socket globals below
+_stop_event = threading.Event()          # set by stop(); ends the three threads
 _sender: socket.socket | None = None
 _listener_socket: socket.socket | None = None
 
 
-def _make_socket(*, broadcast: bool) -> socket.socket:
+def _running() -> bool:
+    return not (state.shutdown.is_set() or _stop_event.is_set())
+
+
+# ------------------------------------------------------------------ Sockets ----
+def make_socket(*, broadcast: bool) -> socket.socket:
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     if hasattr(socket, "SO_REUSEPORT"):
@@ -33,116 +51,119 @@ def _make_socket(*, broadcast: bool) -> socket.socket:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
     return sock
 
-
-def _broadcast_addresses() -> list[str]:
-    addresses = []
-    for interface_addresses in psutil.net_if_addrs().values():
-        for address in interface_addresses:
-            if (
-                address.family == socket.AF_INET
-                and address.broadcast
-                and address.address != "127.0.0.1"
-            ):
-                if address.broadcast not in addresses:
-                    addresses.append(address.broadcast)
-
-    with state.lock:
-        configured = state.me["bcast"]
-    if configured and configured not in addresses:
-        addresses.append(configured)
-    return addresses
-
-
-def _local_addresses() -> set[str]:
-    return {
-        address.address
-        for interface_addresses in psutil.net_if_addrs().values()
-        for address in interface_addresses
-        if address.family == socket.AF_INET
-    }
-
-
 def _sender_socket() -> socket.socket | None:
     with _lock:
         return _sender
 
 
-def _send_to_broadcasts(
-    sock: socket.socket, message: bytes, udp_port: int
-) -> None:
+def _interface_addresses():
+    """Every IPv4 address object on this machine (psutil is cross-platform)."""
+    for addresses in psutil.net_if_addrs().values():
+        for address in addresses:
+            if address.family == socket.AF_INET:
+                yield address
+
+
+def _broadcast_addresses() -> list[str]:
+    """Broadcast address of every non-loopback interface, without duplicates."""
+    found = []
+    for address in _interface_addresses():
+        if address.broadcast and address.address != "127.0.0.1" and address.broadcast not in found:
+            found.append(address.broadcast)
+    return found
+
+
+def _local_addresses() -> set[str]:
+    return {address.address for address in _interface_addresses()}
+
+
+def _send_to_broadcasts(sock: socket.socket, message: bytes, udp_port: int) -> None:
     for address in _broadcast_addresses():
         try:
             sock.sendto(message, (address, udp_port))
-        except OSError:
+        except OSError:  # interface went down, or the OS forbids it: skip it
             continue
 
 
-def _presence_message() -> bytes:
-    with state.lock:
-        name = state.me["name"]
-        port = state.me["port"]
-        status = state.me["status"]
-    return f"HELLO|{name}|{port}|{status}".encode()
-
-
+# ---------------------------------------------------------------- Announcing ----
 def _send_presence(sock: socket.socket) -> None:
     with state.lock:
+        message = protocol.hello(
+            state.me["name"], state.me["port"], state.me["status"]
+        )
         udp_port = state.me["udp_port"]
-    _send_to_broadcasts(sock, _presence_message(), udp_port)
+    _send_to_broadcasts(sock, message, udp_port)
+
+
+def send_presence_now() -> None:
+    """Announce immediately (e.g. after /status) instead of waiting for the timer."""
+    sock = _sender_socket()
+    if sock is not None:
+        _send_presence(sock)
+
+
+def announce_quit() -> None:
+    """Tell everyone we are leaving so they need not wait for PEER_TIMEOUT."""
+    sock = _sender_socket()
+    if not config.SEND_BYEUDP or sock is None:
+        return
+    with state.lock:
+        message = protocol.bye_udp(state.me["name"], state.me["port"])
+        udp_port = state.me["udp_port"]
+    _send_to_broadcasts(sock, message, udp_port)
 
 
 def _broadcaster() -> None:
     sock = _sender_socket()
     if sock is None:
         return
-    while not state.shutdown.is_set() and not _stop_event.is_set():
+    while _running():
         _send_presence(sock)
         _stop_event.wait(config.BROADCAST_INTERVAL)
 
 
+# ----------------------------------------------------------------- Receiving ----
 def _listen_loop() -> None:
     with _lock:
-        listener: socket.socket | None = _listener_socket
+        listener = _listener_socket
     if listener is None:
         return
-    while not state.shutdown.is_set() and not _stop_event.is_set():
+    while _running():
         try:
             data, address = listener.recvfrom(2048)
-        except OSError:
+        except OSError:  # socket closed by stop()
             break
         _handle_datagram(data, address[0])
 
 
 def _handle_datagram(data: bytes, ip: str) -> None:
-    try:
-        parts = data.decode().split("|")
-        if parts[0] == "HELLO" and len(parts) == 4:
-            _, name, port_text, status = parts
-            port = int(port_text)
-            if not name or status not in {"online", "away"} or not 1 <= port <= 65535:
-                return
-            _handle_hello((ip, port), name, status)
-        elif parts[0] == "BYEUDP" and len(parts) == 3:
-            _, name, port_text = parts
-            port = int(port_text)
-            if not name or not 1 <= port <= 65535:
-                return
-            _handle_bye((ip, port), name)
-    except (UnicodeDecodeError, ValueError):
-        return
+    parsed = protocol.parse_datagram(data)
+    if parsed is None:
+        return  # malformed or unknown: ignore silently
+    kind, name, port, status = parsed
+    if kind == "HELLO":
+        _handle_hello((ip, port), name, status)
+    else:
+        _handle_bye((ip, port), name)
 
 
 def _handle_hello(key, name: str, status: str) -> None:
-    local_addresses = _local_addresses()
+    local_addresses = _local_addresses()  # psutil call: keep it outside the lock
     with state.lock:
         if key[1] == state.me["port"] and key[0] in local_addresses:
-            return
+            return  # our own broadcast coming back
         previous = state.peers.get(key)
+        # Already known through another IP (multi-homed peer)? Then it is not
+        # "new" and must not be announced a second time.
+        identity = (name.casefold(), key[1])
+        known = previous is not None or any(
+            state.peer_identity(k, info) == identity for k, info in state.peers.items()
+        )
         state.peers[key] = {"name": name, "status": status, "last_seen": time.time()}
 
-    if previous is None:
+    if not known:
         ui.notice(f"{name} is online")
-    elif previous["status"] != status:
+    elif previous is not None and previous["status"] != status:
         ui.notice(f"{name} is now {status}")
 
 
@@ -150,11 +171,13 @@ def _handle_bye(key, name: str) -> None:
     with state.lock:
         removed = state.peers.pop(key, None)
     if removed is not None:
-        ui.notice(f"{name or removed['name']} left (BYEUDP)")
+        ui.notice(f"{name} left (BYEUDP)")
 
 
 def _reaper() -> None:
-    while not state.shutdown.wait(config.REAPER_INTERVAL):
+    """Drop peers we have not heard from within PEER_TIMEOUT."""
+    while _running():
+        _stop_event.wait(config.REAPER_INTERVAL)
         now = time.time()
         expired = []
         with state.lock:
@@ -166,7 +189,9 @@ def _reaper() -> None:
             ui.notice(f"{name} went offline")
 
 
+# ----------------------------------------------------------------- Lifecycle ----
 def start_discovery() -> None:
+    """Open the sockets and start the three threads (no-op if already started)."""
     global _sender, _listener_socket
     with _lock:
         if _sender is not None or _listener_socket is not None:
@@ -174,16 +199,15 @@ def start_discovery() -> None:
         _stop_event.clear()
         with state.lock:
             udp_port = state.me["udp_port"]
-        sender = _make_socket(broadcast=True)
-        listener = _make_socket(broadcast=False)
+        sender = make_socket(broadcast=True)
+        listener = make_socket(broadcast=False)
         try:
             listener.bind((config.HOST, udp_port))
         except OSError:
             sender.close()
             listener.close()
             raise
-        _sender = sender
-        _listener_socket = listener
+        _sender, _listener_socket = sender, listener
 
     for target in (_broadcaster, _listen_loop, _reaper):
         threading.Thread(target=target, name=target.__name__, daemon=True).start()
@@ -194,33 +218,14 @@ def start_discovery() -> None:
     )
 
 
-def send_presence_now() -> None:
-    sock = _sender_socket()
-    if sock is not None:
-        _send_presence(sock)
-
-
-def announce_quit() -> None:
-    if not config.SEND_BYEUDP:
-        return
-    with state.lock:
-        name = state.me["name"]
-        port = state.me["port"]
-        udp_port = state.me["udp_port"]
-    message = f"BYEUDP|{name}|{port}".encode()
-    sock = _sender_socket()
-    if sock is None:
-        return
-    _send_to_broadcasts(sock, message, udp_port)
-
-
 def stop() -> None:
+    """Stop the threads and close both sockets."""
     global _sender, _listener_socket
     _stop_event.set()
     with _lock:
-        sender, listener = _sender, _listener_socket
+        sockets = (_sender, _listener_socket)
         _sender = _listener_socket = None
-    for sock in (sender, listener):
+    for sock in sockets:
         if sock is not None:
             try:
                 sock.close()
@@ -228,16 +233,25 @@ def stop() -> None:
                 pass
 
 
+# ------------------------------------------------------------------- Lookup ----
 def list_peers() -> list:
+    """[(peer_key, info), ...] sorted by name, one entry per real peer.
+
+    A peer reaching us over several interfaces appears under several keys;
+    keep only the most recently seen one.
+    """
     with state.lock:
-        items = [
-            (key, dict(info))
-            for key, info in state.peers.items()
-        ]
-    return sorted(items, key=lambda item: (item[1]["name"].lower(), item[0]))
+        latest = {}
+        for key, info in state.peers.items():
+            identity = state.peer_identity(key, info)
+            best = latest.get(identity)
+            if best is None or info["last_seen"] > best[1]["last_seen"]:
+                latest[identity] = (key, dict(info))
+    return sorted(latest.values(), key=lambda item: (item[1]["name"].lower(), item[0]))
 
 
 def find_peer(name_or_number: str):
+    """Peer key for a 1-based number from /list, or a (case-insensitive) name."""
     items = list_peers()
     try:
         index = int(name_or_number) - 1
@@ -246,7 +260,4 @@ def find_peer(name_or_number: str):
     if 0 <= index < len(items):
         return items[index][0]
     wanted = name_or_number.casefold()
-    return next(
-        (key for key, info in items if info["name"].casefold() == wanted),
-        None,
-    )
+    return next((key for key, info in items if info["name"].casefold() == wanted), None)

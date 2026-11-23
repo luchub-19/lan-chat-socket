@@ -4,6 +4,9 @@ Bộ phân tích lệnh — owner: Vũ.
 Mọi dòng người dùng gõ đi qua `handle_line()`. Chữ thường = tin nhắn; bắt đầu
 bằng '/' = lệnh. File này chỉ phân tích cú pháp rồi gọi đúng module, không tự
 đụng socket, không tự in — mọi thứ đi qua ui.*.
+
+Thêm lệnh mới = viết một hàm `_cmd_xxx(argument)` rồi thêm một dòng vào bảng
+COMMANDS ở cuối file; /help tự cập nhật theo bảng đó.
 """
 
 try:
@@ -16,48 +19,40 @@ except ImportError:
     import state
     from UI import ui
 
-_HELP = "Type /help for the command list"
-
 
 def handle_line(line: str) -> None:
+    """Route one input line: plain text -> chat message, '/word' -> command."""
     line = line.strip()
     if not line:
         return
     if not line.startswith("/"):
-        chat.send_message(line)                       # chữ thường = chat
+        chat.send_message(line)
         return
 
-    parts = line.split(maxsplit=1)
-    command = parts[0].lower()
-    argument = parts[1].strip() if len(parts) > 1 else ""
-
-    if command == "/help":
-        ui.help_panel()
-    elif command == "/list":
-        _list()
-    elif command == "/chat":
-        _chat(argument)
-    elif command == "/send":
-        _send(argument)
-    elif command == "/leave":
-        chat.leave_chat()
-    elif command == "/status":
-        _status(argument)
-    elif command == "/quit":
-        state.shutdown.set()
-    else:
-        ui.warn(f"Unknown command: {command}. {_HELP}")
+    word, _, argument = line.partition(" ")
+    entry = COMMANDS.get(word.lower())
+    if entry is None:
+        ui.warn(f"Unknown command: {word.lower()}. Type /help for the command list")
+        return
+    entry[2](argument.strip())
 
 
-def _list() -> None:
-    items = discovery.list_peers()
+# ---------------------------------------------------------------- Commands ----
+def _cmd_help(_argument: str) -> None:
+    ui.help_panel([(usage, description) for usage, description, _ in COMMANDS.values()])
+
+
+def _cmd_list(_argument: str) -> None:
     with state.lock:
         current = state.current
-    rows = [(key, info["name"], key[0], key[1], info["status"]) for key, info in items]
+    rows = [
+        (key, info["name"], key[0], key[1], info["status"])
+        for key, info in discovery.list_peers()
+    ]
     ui.peers_panel(rows, current)
 
 
-def _chat(argument: str) -> None:
+def _cmd_chat(argument: str) -> None:
     if not argument:
         ui.error("Usage: /chat <name|number>. Type /list to see who is online")
         return
@@ -66,9 +61,13 @@ def _chat(argument: str) -> None:
         ui.error(f"No such user: {argument}. Type /list")
         return
     chat.open_chat(key)
+    with state.lock:
+        opened = state.current == key
+    if opened:
+        ui.show_history(key)
 
 
-def _send(argument: str) -> None:
+def _cmd_send(argument: str) -> None:
     if not argument:
         ui.error("Usage: /send <file>")
         return
@@ -80,7 +79,11 @@ def _send(argument: str) -> None:
     filetransfer.send_file(key, argument)
 
 
-def _status(argument: str) -> None:
+def _cmd_leave(_argument: str) -> None:
+    chat.leave_chat()
+
+
+def _cmd_status(argument: str) -> None:
     status = argument.lower()
     if status not in ("online", "away"):
         ui.error("Usage: /status online|away")
@@ -89,3 +92,19 @@ def _status(argument: str) -> None:
         state.me["status"] = status
     discovery.send_presence_now()                     # gửi ngay, không chờ 3 giây
     ui.notice(f"Your status is now {status}")
+
+
+def _cmd_quit(_argument: str) -> None:
+    state.shutdown.set()
+
+
+# "/word": (usage shown in /help, description, handler). Order = /help order.
+COMMANDS = {
+    "/list": ("/list", "Ai đang online (tên, IP, trạng thái)", _cmd_list),
+    "/chat": ("/chat <tên|số>", "Mở chat với peer (TCP)", _cmd_chat),
+    "/send": ("/send <file>", "Gửi file cho người đang chat", _cmd_send),
+    "/leave": ("/leave", "Đóng cuộc chat hiện tại", _cmd_leave),
+    "/status": ("/status online|away", "Đổi trạng thái của bạn (UDP)", _cmd_status),
+    "/help": ("/help", "Hiện danh sách này", _cmd_help),
+    "/quit": ("/quit", "Thoát chương trình", _cmd_quit),
+}

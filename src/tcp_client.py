@@ -1,24 +1,25 @@
-"""TCP echo client using length-aware framing."""
+"""Demo/test tool: TCP echo client using length-aware framing (not used by lanchat)."""
 
 import argparse
 import socket
 
 try:
     from .framing import ConnectionClosed, recv_exact, recv_line, send_frame
+    from .protocol import msg_header, parse_msg_length
 except ImportError:
     from framing import ConnectionClosed, recv_exact, recv_line, send_frame
+    from protocol import msg_header, parse_msg_length
 
 
-def receive_echo(sock: socket.socket) -> None:
-    header = recv_line(sock)
-    parts = header.split("|")
-    if len(parts) != 2 or parts[0] != "MSG" or not parts[1].isdigit():
-        print(f"[!] unexpected server frame: {header!r}")
+def send_and_print_echo(sock: socket.socket, line: str) -> None:
+    data = line.encode()
+    send_frame(sock, msg_header(len(data)), data)
+    try:
+        echo = recv_exact(sock, parse_msg_length(recv_line(sock)))
+    except ValueError as exc:
+        print(f"[!] unexpected server frame: {exc}")
         return
-
-    data = recv_exact(sock, int(parts[1]))
-    text = data.decode("replace")
-    print(f"[server] {text}")
+    print(f"[server] {echo.decode(errors='replace')}")
 
 
 def main() -> None:
@@ -30,24 +31,17 @@ def main() -> None:
 
     sock = socket.create_connection((args.host, args.port), timeout=5)
     print(f"[*] connected to {args.host}:{args.port}", flush=True)
-    once = args.once
     try:
+        if args.once is not None:
+            send_and_print_echo(sock, args.once)
+            return
         while True:
-            if once is not None:
-                line, once = once, None
-            else:
-                try:
-                    line = input("> ")
-                except EOFError:
-                    break
-            if not line:
-                continue
-
-            data = line.encode()
-            send_frame(sock, f"MSG|{len(data)}", data)
-            receive_echo(sock)
-            if args.once is not None and once is None:
+            try:
+                line = input("> ")
+            except EOFError:
                 break
+            if line:
+                send_and_print_echo(sock, line)
     except KeyboardInterrupt:
         print("\n[*] stopped by user", flush=True)
     except ConnectionClosed:

@@ -11,25 +11,29 @@ Nguyên tắc:
 
 Bảng màu lấy từ design system ui-ux-pro-max (OLED dark, accent green) và được
 quy đổi sang 256-color cho terminal — xem docs/khung-ung-dung.md mục 6.
+
+File này chỉ HIỂN THỊ: nó đọc `state` nhưng không bao giờ sửa `state` ngoài
+việc dọn tin chưa đọc trong show_history().
 """
 
 import re
+import shutil
 import sys
 import threading
+import time
+from typing import NamedTuple
 
 from prompt_toolkit import PromptSession
 from prompt_toolkit.formatted_text import FormattedText
 from prompt_toolkit.styles import Style
 
 try:
-    from .. import config, state
+    from .. import state
 except ImportError:
-    import config
     import state
 
-_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
-
 # ------------------------------------------------------- Design tokens ----
+# prompt_toolkit styles (prompt + bottom toolbar).
 STYLE = Style.from_dict(
     {
         "prompt": "bold #22c55e",       # accent
@@ -40,6 +44,7 @@ STYLE = Style.from_dict(
     }
 )
 
+# Raw ANSI colours for lines printed by show(); unused when not a terminal.
 _COLOR = sys.stdout.isatty()
 _UNICODE = "utf" in (getattr(sys.stdout, "encoding", "") or "").lower()
 _RESET = "\033[0m"
@@ -50,15 +55,15 @@ _C = {
     "muted": "\033[38;5;109m",     # #94A3B8
     "warn": "\033[38;5;214m",      # #F59E0B
     "dim": "\033[38;5;240m",       # #475569
-    "bold": "\033[1m",
 }
+_ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 
 # Lock của riêng phần in. KHÔNG dùng chung với state.lock để tránh treo chéo:
 # nếu một thread vừa giữ state.lock vừa chờ in, thread khác in xong chờ
 # state.lock sẽ deadlock.
 _ui_lock = threading.Lock()
 
-_panel_width = 62
+# File name -> last progress step (0..10) printed, so each 10% prints once.
 _progress_last = {}
 
 
@@ -93,16 +98,30 @@ def error(text: str) -> None:
 
 # ------------------------------------------------------------- Hội thoại ----
 def chat_line(name: str, text: str, mine: bool = False) -> None:
-    """Một dòng chat: [Tên] nội dung. Của mình = xanh, của người khác = cyan."""
+    """Một dòng chat: HH:MM [Tên] nội dung. Của mình = xanh, của người khác = cyan."""
+    stamp = _paint(time.strftime("%H:%M"), "dim")
     label = _paint(f"[{name}]", "accent" if mine else "notice")
-    show(f"{label} {text}")
+    show(f"{stamp} {label} {text}")
+
+
+def show_history(key) -> None:
+    """Print (once) the messages that arrived while this chat was not open."""
+    with state.lock:
+        lines = state.history.pop(key, [])
+        state.unread.pop(key, None)
+    if not lines:
+        return
+    show(_paint(f"── {len(lines)} tin nhắn chưa đọc ──", "dim"))
+    for line in lines:
+        show(line)
+    show(_paint("──", "dim"))
 
 
 # ---------------------------------------------------------------- Khung ----
-def _edge(left: str, fill: str, right: str) -> str:
-    if _UNICODE:
-        return left + fill * _panel_width + right
-    return "+" + fill * _panel_width + "+"
+def _width() -> int:
+    """Panel width follows the terminal (clamped), so narrow windows don't wrap."""
+    cols = shutil.get_terminal_size((80, 24)).columns
+    return max(44, min(cols - 2, 78))
 
 
 def _visible_len(text: str) -> int:
@@ -120,18 +139,19 @@ def _clip(text: str, width: int) -> str:
 
 def _panel(title: str, lines: list[str]) -> None:
     """In khung có tiêu đề: tiêu đề gắn vào đường viền trên."""
+    width = _width()
     if _UNICODE:
-        head = "╭─ " + title + " " + "─" * max(0, _panel_width - len(title) - 3) + "╮"
-        bottom = "╰" + "─" * _panel_width + "╯"
+        head = "╭─ " + title + " " + "─" * max(0, width - len(title) - 3) + "╮"
+        bottom = "╰" + "─" * width + "╯"
         bar = "│"
     else:
-        head = "+- " + title + " " + "-" * max(0, _panel_width - len(title) - 3) + "+"
-        bottom = "+" + "-" * _panel_width + "+"
+        head = "+- " + title + " " + "-" * max(0, width - len(title) - 3) + "+"
+        bottom = "+" + "-" * width + "+"
         bar = "|"
     show(_paint(head, "dim"))
     for line in lines:
-        line = _clip(line, _panel_width - 1)
-        pad = " " * max(0, _panel_width - 1 - _visible_len(line))
+        line = _clip(line, width - 1)
+        pad = " " * max(0, width - 1 - _visible_len(line))
         show(f"{_paint(bar, 'dim')} {line}{pad}{_paint(bar, 'dim')}")
     show(_paint(bottom, "dim"))
 
@@ -139,19 +159,17 @@ def _panel(title: str, lines: list[str]) -> None:
 # --------------------------------------------------------------- Banner ----
 def banner(me: dict) -> None:
     """Màn hình chào: tên, cổng, cách dùng nhanh."""
-    title = "LAN CHAT · peer-to-peer"
     lines = [
         _paint("TCP chat + file · UDP discovery · không server trung tâm", "muted"),
         f"{_paint(me['name'], 'accent')} {_paint('·', 'dim')} "
         f"TCP :{me['port']} {_paint('·', 'dim')} "
-        f"UDP :{me['udp_port']} {_paint('·', 'dim')} "
-        f"broadcast {me['bcast']}",
+        f"UDP :{me['udp_port']}",
         "",
         f"{_paint('/help', 'accent')} xem lệnh {_paint('·', 'dim')} "
         f"{_paint('/list', 'accent')} xem ai online {_paint('·', 'dim')} "
         f"Ctrl+C để thoát",
     ]
-    _panel(title, lines)
+    _panel("LAN CHAT · peer-to-peer", lines)
 
 
 def goodbye(me: dict) -> None:
@@ -161,6 +179,8 @@ def goodbye(me: dict) -> None:
 # ------------------------------------------------------------ Danh sách ----
 def peers_panel(rows: list[tuple], current_key) -> None:
     """rows: [(key, name, ip, port, status), ...] đã sắp thứ tự."""
+    with state.lock:
+        unread = dict(state.unread)
     lines = []
     if not rows:
         lines.append(_paint("Chưa thấy ai online. Chờ 3 giây hoặc kiểm tra Wi-Fi/Firewall.", "muted"))
@@ -169,28 +189,23 @@ def peers_panel(rows: list[tuple], current_key) -> None:
         status_key = "accent" if status == "online" else "warn"
         addr = f"{ip}:{port}"
         pad = " " * max(0, 21 - len(addr))
+        count = unread.get(key, 0)
+        badge = _paint(f"  ({count} mới)", "warn") if count else ""
         lines.append(
-            f"{mark} {index:>2}. {name[:14]:<14} {addr}{pad} {_paint(status, status_key)}"
+            f"{mark} {index:>2}. {name[:14]:<14} {addr}{pad} "
+            f"{_paint(status, status_key)}{badge}"
         )
     _panel(f"Online ({len(rows)})", lines)
     if current_key is not None:
         show(f"  {_paint('▸', 'accent')} đang chat với peer đánh dấu ▸", "muted")
 
 
-def help_panel() -> None:
-    commands = [
-        ("/list", "Ai đang online (tên, IP, trạng thái)"),
-        ("/chat <tên|số>", "Mở chat với peer (TCP)"),
-        ("/send <file>", "Gửi file cho người đang chat"),
-        ("/leave", "Đóng cuộc chat hiện tại"),
-        ("/status online|away", "Đổi trạng thái của bạn (UDP)"),
-        ("/help", "Hiện danh sách này"),
-        ("/quit", "Thoát chương trình"),
-    ]
+def help_panel(rows: list[tuple[str, str]]) -> None:
+    """rows: [(usage, description), ...] — supplied by commands.py (its single table)."""
     lines = []
-    for cmd, desc in commands:
-        gap = " " * max(2, 22 - len(cmd))
-        lines.append(f"  {_paint(cmd, 'accent')}{gap}{desc}")
+    for usage, description in rows:
+        gap = " " * max(2, 22 - len(usage))
+        lines.append(f"  {_paint(usage, 'accent')}{gap}{description}")
     lines.append("")
     lines.append(_paint("Gõ chữ thường (không có /) để gửi tin cho người đang chat.", "muted"))
     _panel("Commands", lines)
@@ -198,64 +213,71 @@ def help_panel() -> None:
 
 # -------------------------------------------------------------- Tiến độ ----
 def human_size(nbytes: int) -> str:
-    """1 048 576 -> '1.0 MB' cho dòng tiến độ."""
-    for unit in ("B", "KB", "MB", "GB"):
-        if nbytes < 1024 or unit == "GB":
-            return f"{nbytes:.1f} {unit}" if unit != "B" else f"{nbytes} B"
-        nbytes /= 1024.0
-    return f"{nbytes:.1f} GG"
+    """1048576 -> '1.0 MB' cho dòng tiến độ."""
+    if nbytes < 1024:
+        return f"{nbytes} B"
+    size = float(nbytes)
+    for unit in ("KB", "MB"):
+        size /= 1024
+        if size < 1024:
+            return f"{size:.1f} {unit}"
+    return f"{size / 1024:.1f} GB"
 
 
 def progress(name: str, done: int, total: int) -> None:
     """In % tiến độ, mỗi 10% một lần (theo đặc tả) để màn hình không bị loạn."""
     total = max(total, 1)
-    step = min(10, int(done * 10 // total))
-    if _progress_last.get(name) == step and done < total:
+    finished = done >= total
+    step = min(10, done * 10 // total)
+    if _progress_last.get(name) == step and not finished:
         return
     _progress_last[name] = step
     filled = step * 2                                  # 20 ô cho 10 mức
     bar = "#" * filled + "-" * (20 - filled)
     line = f"[*] {name}  [{bar}] {step * 10:3d}%  {human_size(done)}/{human_size(total)}"
-    if done >= total:
+    if finished:
         line += "  " + _paint("Done.", "accent")
+        _progress_last.pop(name, None)                 # allow the same name again
     show(line)
 
 
-def progress_reset(name: str) -> None:
-    _progress_last.pop(name, None)
-
-
 # ------------------------------------------------------- Vòng lặp nhập ----
-def _status_snapshot() -> tuple:
+class _Snapshot(NamedTuple):
+    name: str
+    status: str
+    online: int                 # distinct peers (not distinct IPs)
+    chat_with: str | None       # display name of the open chat, if any
+
+
+def _snapshot() -> _Snapshot:
+    """One consistent read of everything the prompt and toolbar show."""
     with state.lock:
-        cur = state.current
-        count = len(state.peers)
-        name = state.me["name"]
-        status = state.me["status"]
-        peer_name = None
-        if cur is not None:
-            peer_name = state.peers.get(cur, {}).get("name") or state.connections.get(
-                cur, {}
+        current = state.current
+        online = len({state.peer_identity(k, i) for k, i in state.peers.items()})
+        chat_with = None
+        if current is not None:
+            chat_with = state.peers.get(current, {}).get("name") or state.connections.get(
+                current, {}
             ).get("name")
-    return name, status, count, peer_name
+        return _Snapshot(state.me["name"], state.me["status"], online, chat_with)
 
 
 def _prompt_message():
-    name, status, _, peer_name = _status_snapshot()
-    if peer_name:
-        return FormattedText([("class:prompt", f"[{peer_name}] "), ("class:hint", "> ")])
+    chat_with = _snapshot().chat_with
+    if chat_with:
+        return FormattedText([("class:prompt", f"[{chat_with}] "), ("class:hint", "> ")])
     return FormattedText([("class:hint", "> ")])
 
 
 def _toolbar():
-    name, status, count, peer_name = _status_snapshot()
-    status_style = "class:toolbar-accent" if status == "online" else "class:toolbar-warn"
-    chat_part = f"chat: {peer_name}" if peer_name else "chat: —"
+    snap = _snapshot()
+    status_style = "class:toolbar-accent" if snap.status == "online" else "class:toolbar-warn"
+    chat_part = f"chat: {snap.chat_with}" if snap.chat_with else "chat: —"
     return FormattedText(
         [
-            ("class:toolbar", f" {name} "),
-            (status_style, f" {status} "),
-            ("class:toolbar", f" online: {count}  {chat_part}  /help "),
+            ("class:toolbar", f" {snap.name} "),
+            (status_style, f" {snap.status} "),
+            ("class:toolbar", f" online: {snap.online}  {chat_part}  /help "),
         ]
     )
 
@@ -263,7 +285,7 @@ def _toolbar():
 def run_prompt(on_line) -> None:
     """Vòng lặp nhập. `on_line(text)` xử lý từng dòng (commands.handle_line)."""
     if not sys.stdin.isatty():
-        # Chế độ ống/không tương tác (test tự động, CI): dùng input() thường.
+        # Chế độ ống/không tương tác (test tự động, CI): đọc stdin thường.
         for raw in sys.stdin:
             on_line(raw.rstrip("\n"))
             if state.shutdown.is_set():
@@ -273,7 +295,7 @@ def run_prompt(on_line) -> None:
     session = PromptSession(style=STYLE, bottom_toolbar=_toolbar)
     while not state.shutdown.is_set():
         try:
-            line = session.prompt(_prompt_message, style=STYLE)
+            line = session.prompt(_prompt_message)
         except (EOFError, KeyboardInterrupt):
             return
         on_line(line)

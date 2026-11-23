@@ -1,65 +1,84 @@
-"""Minimal TCP chat implementation."""
+"""TCP chat: accepting connections, the handshake, and the message loop.
+
+Both sides end up in `_message_loop` after exchanging a handshake:
+
+    initiator (open_chat)                  acceptor (_receiver)
+    ---------------------                  --------------------
+    connect ─────────────────────────────► accept, start a thread
+    send  HI|me|port|chat ───────────────► parse HI
+    parse HI  ◄─────────────────────────── send HI|me|port|chat
+    register, _message_loop                register, _message_loop
+
+Open chats live in `state.connections[peer_key] = {"sock", "name"}`.
+Whoever removes an entry (`_remove`) is also the one who closes its socket.
+File transfers reach the same listening port but use their own short-lived
+connection (`HI|...|file`), which is handed to filetransfer.receive_file.
+"""
 
 import socket
 import threading
-from collections.abc import Mapping
 
 try:
-    from . import config, framing, state
+    from . import config, filetransfer, framing, protocol, state
     from .UI import ui
 except ImportError:
     import config
+    import filetransfer
     import framing
+    import protocol
     import state
     from UI import ui
 
 
-_lock = threading.Lock()
 _acceptor: socket.socket | None = None
 
 
-def _socket_from(connection: object) -> socket.socket | None:
-    if not isinstance(connection, Mapping):
-        return None
-    sock = connection.get("sock")
-    return sock if isinstance(sock, socket.socket) else None
+def _close(sock: socket.socket) -> None:
+    try:
+        sock.close()
+    except OSError:
+        pass
 
 
-def _remove(key, sock=None) -> None:
-    with state.lock:
-        connection = state.connections.get(key)
-        if connection is None:
-            return
-        registered_sock = _socket_from(connection)
-        if (
-            sock is not None
-            and isinstance(registered_sock, socket.socket)
-            and registered_sock is not sock
-        ):
-            return
-        state.connections.pop(key, None)
-        if state.current == key:
-            state.current = None
-    if isinstance(registered_sock, socket.socket):
-        try:
-            registered_sock.close()
-        except OSError:
-            pass
-
-
-def _register(key, sock, name: str) -> None:
-    old_sock: socket.socket | None = None
+# ------------------------------------------------------ Connection registry ----
+def _register(key, sock: socket.socket, name: str) -> None:
+    """Record a connection; a previous one for the same peer is closed."""
     with state.lock:
         old = state.connections.get(key)
-        candidate = _socket_from(old)
-        if candidate is not None and candidate is not sock:
-            old_sock = candidate
         state.connections[key] = {"sock": sock, "name": name}
-    if old_sock is not None:
-        try:
-            old_sock.close()
-        except OSError:
-            pass
+    if old is not None and old["sock"] is not sock:
+        _close(old["sock"])
+
+
+def _remove(key, sock: socket.socket | None = None) -> None:
+    """Forget and close the connection for `key`.
+
+    If `sock` is given and the registered socket is a different (newer) one,
+    do nothing: this is a stale thread cleaning up after itself.
+    """
+    with state.lock:
+        entry = state.connections.get(key)
+        if entry is None or (sock is not None and entry["sock"] is not sock):
+            return
+        del state.connections[key]
+        if state.current == key:
+            state.current = None
+    _close(entry["sock"])
+
+
+# --------------------------------------------------------------- Receiving ----
+def _deliver(key, name: str, text: str) -> None:
+    """Show a message now if its chat is open, otherwise queue it as unread."""
+    with state.lock:
+        visible = state.current == key
+        if not visible:
+            state.history.setdefault(key, []).append(f"[{name}] {text}")
+            state.unread[key] = state.unread.get(key, 0) + 1
+            unread = state.unread[key]
+    if visible:
+        ui.chat_line(name, text)
+    else:
+        ui.notice(f"New message from {name} ({unread} unread)")
 
 
 def _message_loop(sock: socket.socket, key, name: str) -> None:
@@ -67,71 +86,47 @@ def _message_loop(sock: socket.socket, key, name: str) -> None:
     try:
         while not state.shutdown.is_set():
             header = framing.recv_line(sock)
-            if header == "BYE":
+            if header == protocol.BYE:
                 break
-            parts = header.split("|", 1)
-            if len(parts) != 2 or parts[0] != "MSG":
-                raise ValueError("invalid chat frame")
-            text = framing.recv_exact(sock, int(parts[1])).decode()
-            with state.lock:
-                current = state.current
-                if current == key:
-                    show_now = True
-                else:
-                    state.history.setdefault(key, []).append(f"[{name}] {text}")
-                    state.unread[key] = state.unread.get(key, 0) + 1
-                    show_now = False
-                    unread = state.unread[key]
-            if show_now:
-                ui.chat_line(name, text)
-            else:
-                ui.notice(f"New message from {name} ({unread} unread)")
-    except (OSError, ValueError, UnicodeError, framing.ConnectionClosed) as exc:
+            length = protocol.parse_msg_length(header)
+            _deliver(key, name, framing.recv_exact(sock, length).decode())
+    except (OSError, ValueError, framing.ConnectionClosed) as exc:
+        # UnicodeError is a ValueError, so bad UTF-8 ends up here too.
         if not state.shutdown.is_set():
-            ui.warn(f"{key[0]} disconnected: {exc}")
+            ui.warn(f"{name} disconnected: {exc}")
     finally:
         _remove(key, sock)
 
 
 def _receiver(sock: socket.socket, address) -> None:
-    """Acceptor-side handler: reads the initiator's HI, replies with our HI, then loops."""
+    """Acceptor side: read the initiator's HI, then chat or receive a file."""
     key = None
     try:
-        hello = framing.recv_line(sock).split("|")
-        if len(hello) != 4 or hello[0] != "HI" or hello[3] not in {"chat", "file"}:
-            raise ValueError("invalid handshake")
-        _, name, port_text, purpose = hello
-        key = (address[0], int(port_text))
+        name, port, purpose = protocol.parse_hi(framing.recv_line(sock))
+        key = (address[0], port)
         if purpose == "file":
-            import filetransfer
-
             filetransfer.receive_file(sock, framing.recv_line(sock), name)
             return
 
         with state.lock:
-            my_name = state.me["name"]
-            my_port = state.me["port"]
-        framing.send_frame(sock, f"HI|{my_name}|{my_port}|chat")
+            my_name, my_port = state.me["name"], state.me["port"]
+        framing.send_frame(sock, protocol.hi(my_name, my_port, "chat"))
         _register(key, sock, name)
         _message_loop(sock, key, name)
-    except (OSError, ValueError, UnicodeError, framing.ConnectionClosed) as exc:
-        if not state.shutdown.is_set() and key is not None:
-            ui.warn(f"{key[0]} disconnected: {exc}")
+    except (OSError, ValueError, framing.ConnectionClosed) as exc:
+        if not state.shutdown.is_set():
+            ui.warn(f"{address[0]} disconnected: {exc}")
     finally:
         if key is not None:
             _remove(key, sock)
-        else:
-            try:
-                sock.close()
-            except OSError:
-                pass
+        _close(sock)  # no-op if _remove already closed it
 
 
-def _accept_loop(sock: socket.socket) -> None:
+def _accept_loop(server: socket.socket) -> None:
     while not state.shutdown.is_set():
         try:
-            connection, address = sock.accept()
-        except OSError:
+            connection, address = server.accept()
+        except OSError:  # server socket closed by close_all()
             break
         threading.Thread(
             target=_receiver, args=(connection, address), daemon=True, name="tcp-receiver"
@@ -139,114 +134,104 @@ def _accept_loop(sock: socket.socket) -> None:
 
 
 def start_acceptor(port: int) -> None:
+    """Listen on `port`; raises OSError (with a readable message) if it is taken."""
     global _acceptor
-    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
-        sock.bind((config.HOST, port))
-        sock.listen(8)
+        server.bind((config.HOST, port))
+        server.listen(8)
     except OSError as exc:
-        sock.close()
+        server.close()
         raise OSError(f"Cannot listen on TCP port {port}: {exc}") from exc
-    _acceptor = sock
-    threading.Thread(target=_accept_loop, args=(sock,), daemon=True, name="tcp-acceptor").start()
+    _acceptor = server
+    threading.Thread(target=_accept_loop, args=(server,), daemon=True, name="tcp-acceptor").start()
     ui.notice(f"Listening on TCP port {port}")
 
 
+# ----------------------------------------------------------------- Sending ----
 def open_chat(peer_key) -> None:
+    """Make `peer_key` the current chat, connecting first if needed."""
     with state.lock:
-        existing = state.connections.get(peer_key)
-        my_name = state.me["name"]
-        my_port = state.me["port"]
-        peer_name = state.peers.get(peer_key, {}).get("name", str(peer_key))
-    if existing is not None:
-        with state.lock:
+        already_open = peer_key in state.connections
+        if already_open:
             state.current = peer_key
+        my_name, my_port = state.me["name"], state.me["port"]
+        peer_name = state.peers.get(peer_key, {}).get("name", str(peer_key))
+    if already_open:
         return
+
+    sock = None
     try:
         sock = socket.create_connection(peer_key, timeout=config.CONNECT_TIMEOUT)
-        sock.settimeout(None)
-        framing.send_frame(sock, f"HI|{my_name}|{my_port}|chat")
-        # Read the peer's HI reply before entering the message loop.
-        hello = framing.recv_line(sock).split("|")
-        if len(hello) != 4 or hello[0] != "HI" or hello[3] != "chat":
-            sock.close()
-            ui.error(f"Bad handshake reply from {peer_name}")
-            return
-        peer_name = hello[1]  # use the name the peer advertises over TCP
-        _register(peer_key, sock, peer_name)
-        with state.lock:
-            state.current = peer_key
-        threading.Thread(
-            target=_message_loop, args=(sock, peer_key, peer_name), daemon=True, name="tcp-receiver"
-        ).start()
-        ui.notice(f"Chatting with {peer_name}")
-    except OSError as exc:
-        ui.error(f"Cannot connect to {peer_key[0]}:{peer_key[1]}: {exc}")
+        framing.send_frame(sock, protocol.hi(my_name, my_port, "chat"))
+        # The timeout still applies here, so a silent peer cannot hang us.
+        peer_name, _, purpose = protocol.parse_hi(framing.recv_line(sock))
+        if purpose != "chat":
+            raise ValueError("peer answered with a non-chat handshake")
+        sock.settimeout(None)  # chat is idle most of the time: block without limit
+    except (OSError, ValueError, framing.ConnectionClosed) as exc:
+        if sock is not None:
+            _close(sock)
+        ui.error(f"Cannot chat with {peer_name} ({peer_key[0]}:{peer_key[1]}): {exc}")
+        return
+
+    _register(peer_key, sock, peer_name)
+    with state.lock:
+        state.current = peer_key
+    threading.Thread(
+        target=_message_loop, args=(sock, peer_key, peer_name), daemon=True, name="tcp-receiver"
+    ).start()
+    ui.notice(f"Chatting with {peer_name}")
 
 
 def send_message(text: str) -> None:
+    """Send `text` to the current chat."""
     with state.lock:
         key = state.current
-        connection = state.connections.get(key) if key is not None else None
-        name = state.me["name"]
-    if connection is None:
-        ui.error("Use /chat <name> first")
-        return
-    sock = _socket_from(connection)
-    if sock is None:
+        entry = state.connections.get(key)
+        my_name = state.me["name"]
+    if entry is None:
         ui.error("Use /chat <name> first")
         return
     payload = text.encode()
     try:
-        framing.send_frame(sock, f"MSG|{len(payload)}", payload)
-        ui.chat_line(name, text, mine=True)
+        framing.send_frame(entry["sock"], protocol.msg_header(len(payload)), payload)
+        ui.chat_line(my_name, text, mine=True)
     except OSError as exc:
         ui.warn(f"Message failed: {exc}")
-        _remove(key, sock)
+        _remove(key, entry["sock"])
 
 
 def leave_chat() -> None:
+    """Say BYE to the current peer and close the connection."""
     with state.lock:
         key = state.current
-        connection = state.connections.get(key) if key is not None else None
+        entry = state.connections.get(key)
     if key is None:
         return
-    if connection is not None:
-        sock = _socket_from(connection)
-        if sock is None:
-            ui.notice("Left the chat")
-            return
+    if entry is not None:
         try:
-            framing.send_frame(sock, "BYE")
+            framing.send_frame(entry["sock"], protocol.BYE)
         except OSError:
             pass
-        _remove(key, sock)
+        _remove(key, entry["sock"])
     ui.notice("Left the chat")
 
 
 def close_all() -> None:
+    """Shutdown: BYE every open chat, close all sockets, stop listening."""
     global _acceptor
     with state.lock:
-        connections = list(state.connections.items())
+        entries = list(state.connections.values())
         state.connections.clear()
         state.current = None
-    for _, connection in connections:
-        sock = _socket_from(connection)
-        if sock is None:
-            continue
+    for entry in entries:
         try:
-            framing.send_frame(sock, "BYE")
+            framing.send_frame(entry["sock"], protocol.BYE)
         except OSError:
             pass
-        try:
-            sock.close()
-        except OSError:
-            pass
-    acceptor = _acceptor
-    if acceptor is not None:
-        try:
-            acceptor.close()
-        except OSError:
-            pass
+        _close(entry["sock"])
+    if _acceptor is not None:
+        _close(_acceptor)
         _acceptor = None
