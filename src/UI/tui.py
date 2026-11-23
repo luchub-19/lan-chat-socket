@@ -110,39 +110,58 @@ class Entry:
 
 
 class ChatModel:
-    """Hàng đợi sự kiện từ mọi thread; TUI đọc ra để vẽ."""
+    """Kho dữ liệu cho khung phải: lịch sử từng peer + system log + tiến độ file."""
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._entries: list[Entry] = []
+        self._chats: dict = {}                  # peer_key -> [Entry] (bong bóng)
+        self._logs: list[Entry] = []            # system log chung
+        self._transfers: dict[str, Entry] = {}  # tên file -> dòng tiến độ
         self.help_rows: list[tuple[str, str]] = []
         self.help_visible = False
-        self.on_change = None            # callable(pin: bool) do TuiApp gắn
+        self.on_change = None                   # callable(pin: bool) do TuiApp gắn
 
-    def entries(self) -> list[Entry]:
+    # -- lịch sử chat riêng từng peer --
+    def add_chat(self, key, entry: Entry, pin: bool = True) -> None:
         with self._lock:
-            return list(self._entries)
+            history = self._chats.setdefault(key, [])
+            history.append(entry)
+            if len(history) > _MAX_ENTRIES:
+                del history[: len(history) - _MAX_ENTRIES]
+        self._notify(pin=pin)
 
-    def add(self, entry: Entry) -> None:
+    def chat_for(self, key) -> list[Entry]:
         with self._lock:
-            self._entries.append(entry)
-            if len(self._entries) > _MAX_ENTRIES:
-                del self._entries[: len(self._entries) - _MAX_ENTRIES]
+            return list(self._chats.get(key, []))
+
+    # -- system log chung --
+    def add_log(self, entry: Entry) -> None:
+        with self._lock:
+            self._logs.append(entry)
+            if len(self._logs) > _MAX_ENTRIES:
+                del self._logs[: len(self._logs) - _MAX_ENTRIES]
         self._notify(pin=True)
 
+    def logs(self) -> list[Entry]:
+        with self._lock:
+            return list(self._logs)
+
+    # -- tiến độ file: hiện ở đáy khung phải trong cả 2 chế độ --
     def add_progress(self, name: str, done: int, total: int) -> None:
-        """Cập nhật đúng dòng tiến độ của file đang truyền, không thêm dòng mới."""
         done = min(done, total)
         with self._lock:
-            for entry in reversed(self._entries):
-                if entry.kind == "progress" and entry.name == name:
-                    entry.done, entry.total, entry.ts = done, total, _now()
-                    break
-            else:
-                self._entries.append(
-                    Entry("progress", _now(), name=name, done=done, total=total)
+            entry = self._transfers.get(name)
+            if entry is None:
+                self._transfers[name] = Entry(
+                    "progress", _now(), name=name, done=done, total=total
                 )
+            else:
+                entry.done, entry.total, entry.ts = done, total, _now()
         self._notify(pin=False)
+
+    def transfers(self) -> list[Entry]:
+        with self._lock:
+            return list(self._transfers.values())
 
     def _notify(self, pin: bool) -> None:
         callback = self.on_change
@@ -256,16 +275,30 @@ def _progress_line(entry: Entry) -> FormattedText:
 
 
 def build_chat_lines(entries: list[Entry], width: int) -> list[FormattedText]:
-    """Chuyển danh sách sự kiện thành các dòng đã canh lề theo width hiện tại."""
+    """Lịch sử chat của một peer: chỉ bong bóng tin nhắn."""
     lines: list[FormattedText] = [FormattedText([])]
     for entry in entries:
-        if entry.kind == "msg":
-            lines.extend(_bubble(entry, width))
-        elif entry.kind == "progress":
-            lines.append(_progress_line(entry))
-        else:
-            lines.append(_notice_line(entry))
+        lines.extend(_bubble(entry, width))
     return lines
+
+
+def build_system_lines(logs: list[Entry]) -> list[FormattedText]:
+    """System log chung: các thông báo online/offline, lỗi, trạng thái gửi file."""
+    if not logs:
+        return [FormattedText([("class:dim", "  (chưa có hoạt động nào)")])]
+    return [_notice_line(entry) for entry in logs]
+
+
+def _placeholder_lines(name: str, width: int, height: int) -> list[FormattedText]:
+    """Khung chat trống: dòng gợi ý mờ ở giữa khung."""
+    text = f"Bắt đầu cuộc trò chuyện với {name}…"
+    if len(text) > width - 2:
+        text = text[: width - 3] + "…"
+    pad = max(0, (height - 1) // 2)
+    left = max(0, (width - len(text)) // 2)
+    return [FormattedText([])] * pad + [
+        FormattedText([("", " " * left), ("class:muted", text)])
+    ]
 
 
 def _sidebar_rows() -> list[tuple]:
@@ -303,7 +336,7 @@ def sidebar_fragments() -> FormattedText:
         fragments.append(("class:dim", f"{mark}{index}."))
         fragments.append((name_style, f" {info['name']}"))
         if unread:
-            fragments.append(("class:warn", f" ({unread})"))
+            fragments.append(("class:warn", f" ({unread} tin nhắn mới)"))
         fragments.append(("", "\n"))
         fragments.append(("", f"      {dot} "))
         fragments.append((status_style, f"{info['status']}"))
@@ -368,8 +401,28 @@ class ChatControl(UIControl):
         self.scroll_back = max(0, self.scroll_back + delta)
 
     def create_content(self, width: int, height: int) -> UIContent:
-        lines = build_chat_lines(self.model.entries(), max(width, 12))
+        width = max(width, 12)
         self.height = max(height, 1)
+        with state.lock:
+            current = state.current
+            peer_name = None
+            if current is not None:
+                peer_name = state.peers.get(current, {}).get("name") or state.connections.get(
+                    current, {}
+                ).get("name")
+        if current is None:
+            lines = build_system_lines(self.model.logs())          # System Logs
+        else:
+            entries = self.model.chat_for(current)
+            if entries:
+                lines = build_chat_lines(entries, width)           # lịch sử của peer
+            else:
+                lines = _placeholder_lines(peer_name or "peer", width, self.height)
+        transfers = self.model.transfers()
+        if transfers:
+            lines = lines + [FormattedText([])] + [
+                _progress_line(entry) for entry in transfers
+            ]
         max_back = max(0, len(lines) - self.height)
         self.scroll_back = min(self.scroll_back, max_back)
         start = max(0, len(lines) - self.height - self.scroll_back)
@@ -391,8 +444,9 @@ def _help_fragments(rows: list[tuple[str, str]]) -> FormattedText:
 class TuiApp:
     """Bọc prompt_toolkit Application quanh ChatModel."""
 
-    def __init__(self, on_line) -> None:
+    def __init__(self, on_line, sync_state=None) -> None:
         self.on_line = on_line
+        self._sync_state = sync_state
         self.model = ChatModel()
         self.model.on_change = self._on_model_change
         self._app: Application | None = None
@@ -579,6 +633,8 @@ class TuiApp:
     def _before_render(self, *args) -> None:
         if self._app is None:
             return
+        if self._sync_state is not None:
+            self._sync_state()                 # nạp tin backend đã lưu khi chat đóng
         rows = _sidebar_rows()
         self.sidebar_frame.title = f"Online peers ({len(rows)})"
         prompt = _prompt_text()
@@ -590,7 +646,9 @@ class TuiApp:
                     current, {}
                 ).get("name")
         self.chat_frame.title = (
-            f"Chat với {peer_name}" if peer_name else "Chat — chưa chọn ai (/chat <tên>)"
+            f"Chat với {peer_name}"
+            if peer_name
+            else "System Logs · Chưa chọn ai (/chat <tên|số>)"
         )
         self.prompt_window.width = Dimension.exact(min(34, len(prompt)))
         if self.model.help_visible:

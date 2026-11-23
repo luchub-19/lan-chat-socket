@@ -116,10 +116,11 @@ def _tui_ready() -> bool:
 
 
 def _emit(kind: str, text: str, **meta) -> None:
-    """Đẩy một sự kiện vào TUI (hoặc buffer nếu TUI chưa chạy)."""
+    """Đưa sự kiện vào đúng kho: tin chat theo peer, còn lại vào system log."""
+    _sync_chat_histories()                    # nạp tin backend đã lưu trước đó
     entry = _tui_mod.Entry(kind, time.strftime("%H:%M"), text=text, **meta)
     if not _tui_ready():
-        if kind == "msg":                     # plain mode: giữ dạng "HH:MM [Tên] ..."
+        if kind == "msg":                     # plain mode: "HH:MM [Tên] ..."
             _plain(f'{entry.ts} [{meta.get("name", "?")}] {text}')
         else:
             _emit_plain(kind, text)
@@ -130,9 +131,16 @@ def _emit(kind: str, text: str, **meta) -> None:
             _pending.append(entry)
             # Lỗi trước khi TUI kịp bật (vd. cổng bận) vẫn phải nhìn thấy được.
             if kind in ("error", "warn"):
-                _plain(("[!] " if kind == "error" else "[!] ") + text)
+                _plain("[!] " + text)
             return
-    app.model.add(entry)
+    if kind == "msg":
+        with state.lock:
+            key = state.current
+        if key is None:                       # hiếm: peer vừa đổi trạng thái
+            key = ("?", meta.get("name", "?"))
+        app.model.add_chat(key, entry)
+    else:
+        app.model.add_log(entry)
 
 
 def _emit_plain(kind: str, text: str) -> None:
@@ -140,6 +148,39 @@ def _emit_plain(kind: str, text: str) -> None:
         kind, "[*]"
     )
     _plain(f"{marker} {text}")
+
+
+def _split_history_line(line: str) -> tuple[str, str]:
+    """state.history lưu dạng "[Tên] nội dung" -> (Tên, nội dung)."""
+    if line.startswith("[") and "] " in line:
+        name, _, text = line[1:].partition("] ")
+        return name, text
+    return "peer", line
+
+
+def _sync_chat_histories() -> None:
+    """Chuyển tin backend đã lưu (state.history) vào lịch sử riêng từng peer.
+
+    Backend ghi "[Tên] nội dung" vào `state.history[key]` khi tin đến lúc cuộc
+    chat chưa mở. UI đọc rồi xoá để hiển thị lại nguyên vẹn trong
+    `chat_histories[key]`, và để commands.show_history không in trùng.
+    """
+    with _lock:
+        app = _app
+    if app is None:
+        return                                # plain mode: để show_history in
+    with state.lock:
+        current = state.current
+        pending = [(key, list(lines)) for key, lines in state.history.items() if lines]
+        state.history.clear()
+    for key, lines in pending:
+        for line in lines:
+            name, text = _split_history_line(line)
+            app.model.add_chat(
+                key,
+                _tui_mod.Entry("msg", "", text=text, name=name, mine=False),
+                pin=(key == current),
+            )
 
 
 # ------------------------------------------------------------ API hiển thị ----
@@ -172,15 +213,24 @@ def chat_line(name: str, text: str, mine: bool = False) -> None:
 
 
 def show_history(key) -> None:
-    """In các tin nhắn đến khi cuộc chat chưa mở (backend đã lưu trong state)."""
-    with state.lock:
-        lines = state.history.pop(key, [])
-        state.unread.pop(key, None)
-    if not lines:
+    """Nạp lịch sử tin nhắn của peer `key` (TUI: giữ trong chat_histories).
+
+    Không in gì thêm để khung chat chỉ có bong bóng; unread được xoá để badge
+    ở sidebar biến mất khi đã mở cuộc chat.
+    """
+    if not _tui_ready():
+        with state.lock:
+            lines = state.history.pop(key, [])
+            state.unread.pop(key, None)
+        if not lines:
+            return
+        _plain(f"[*] {len(lines)} tin nhắn chưa đọc")
+        for line in lines:
+            _plain(f"   {line}")
         return
-    notice(f"{len(lines)} tin nhắn chưa đọc")
-    for line in lines:
-        _emit("history", line)
+    _sync_chat_histories()
+    with state.lock:
+        state.unread.pop(key, None)
 
 
 def progress(name: str, done: int, total: int) -> None:
@@ -289,7 +339,7 @@ def run_prompt(on_line, input=None, output=None) -> None:
         return
 
     try:
-        app = _tui_mod.TuiApp(on_line)
+        app = _tui_mod.TuiApp(on_line, sync_state=_sync_chat_histories)
     except Exception as exc:  # prompt_toolkit không dựng được -> dùng plain
         _tui_enabled = False
         _plain(f"[!] Không mở được giao diện full-screen ({exc}). Chạy chế độ thường.")
@@ -301,7 +351,12 @@ def run_prompt(on_line, input=None, output=None) -> None:
         pending = list(_pending)
         _pending.clear()
     for entry in pending:
-        app.model.add(entry)
+        if entry.kind == "msg":
+            app.model.add_chat(("?", "?"), entry)
+        elif entry.kind == "progress":
+            app.model.add_progress(entry.name, entry.done, entry.total)
+        else:
+            app.model.add_log(entry)
 
     try:
         app.run(input=input, output=output)
