@@ -5,6 +5,7 @@ Gồm:
     ui.py       — banner, prompt, panel, tiến độ, show() có lock
     commands.py — phân tích lệnh /list, /chat, /send, /leave, /status, /help, /quit
 
-Entry point vẫn là `lanchat.py` ở thư mục gốc: `py lanchat.py --name Vũ`.
-Các module khác dùng: `from src.UI import ui` hoặc `from UI import ui`.
+Entry point là `src/lanchat.py`: `py src/lanchat.py --name Vũ`.
+Các module khác trong src/ dùng: `from .UI import ui`, fallback `from UI import ui`
+(xem đầu src/chat.py).
 """

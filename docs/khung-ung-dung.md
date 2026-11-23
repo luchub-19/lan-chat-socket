@@ -2,7 +2,7 @@
 
 Tài liệu này mô tả **phần Vũ dựng ngày 17/11/2026**: hằng số mạng, các module đã viết, hợp đồng hàm giữa 3 người, luồng giao diện và kết quả test thật. Mục tiêu: Khánh và Tuấn cắm code vào khung mà không phải sửa file của nhau.
 
-> **Stub local, không commit:** để test end-to-end trên một máy, Vũ tạo bản nháp `state.py`, `protocol.py`, `chat.py`, `discovery.py`, `filetransfer.py`. Các file này **chỉ nằm trên máy Vũ** (đã thêm vào `.git/info/exclude`), **không đẩy lên GitHub** để tránh trùng với module thật của Khánh/Tuấn. Khi module thật được merge, xóa stub là chương trình chạy y nguyên — miễn giữ đúng hợp đồng hàm ở mục 4.
+> **Stub local, không commit:** để test end-to-end trên một máy, Vũ tạo bản nháp `state.py`, `protocol.py` (nay là `framing.py`), `chat.py`, `discovery.py`, `filetransfer.py`. Các file này **chỉ nằm trên máy Vũ** (đã thêm vào `.git/info/exclude`), **không đẩy lên GitHub** để tránh trùng với module thật của Khánh/Tuấn. Khi module thật được merge, xóa stub là chương trình chạy y nguyên — miễn giữ đúng hợp đồng hàm ở mục 4.
 >
 > **Bản giao việc (đã commit):** [skeleton/](../skeleton/README.md) chứa 5 file cùng tên, chỉ có docstring + chữ ký hàm + `# code-here` / `TODO(owner)` — copy ra thư mục gốc rồi điền, không có logic.
 
@@ -15,7 +15,7 @@ Tài liệu này mô tả **phần Vũ dựng ngày 17/11/2026**: hằng số m�
 | `UI/commands.py` | Vũ | ✅ xong (`/list /chat /send /leave /status /help /quit`) |
 | `config.py` | Vũ | ✅ xong — **file mới** gom hằng số, xem mục 2 |
 | `state.py` | Khánh | stub local → Khánh thay |
-| `protocol.py` | Khánh | stub local (nền `framing.py` của M1) → Khánh thay |
+| `framing.py` (cũ: `protocol.py`) | Khánh | stub local (nền `framing.py` của M1) → Khánh thay |
 | `chat.py` | Khánh | stub local → Khánh thay |
 | `discovery.py` | Tuấn | stub local → Tuấn thay |
 | `filetransfer.py` | Tuấn | stub local → Tuấn thay |
@@ -75,7 +75,7 @@ history: dict     # (ip, tcp_port) -> ["[Tên] nội dung", ...]
 unread: dict      # (ip, tcp_port) -> int
 current           # (ip, tcp_port) | None
 
-# protocol.py — Khánh
+# framing.py — Khánh (đặc tả ban đầu gọi là protocol.py)
 class ConnectionClosed(Exception)
 send_frame(sock, header: str, payload: bytes = b"") -> None
 recv_line(sock) -> str
@@ -113,7 +113,7 @@ run_prompt(on_line) -> None            # tty: prompt_toolkit; pipe: input()
 handle_line(line: str) -> None
 ```
 
-**Phụ thuộc một chiều, không vòng:** `lanchat → {chat, discovery, state, UI.commands, UI.ui}`; `UI.commands → {chat, discovery, filetransfer, state, UI.ui}`; `{chat, discovery, filetransfer} → {protocol, state, UI.ui, config}`; `UI.ui → {state, config}`. Vì vậy `chat.py` **import trễ** `filetransfer` ở trong hàm (tránh `chat ↔ filetransfer`).
+**Phụ thuộc một chiều, không vòng:** `lanchat → {chat, discovery, state, UI.commands, UI.ui}`; `UI.commands → {chat, discovery, filetransfer, state, UI.ui}`; `{chat, discovery, filetransfer} → {framing, state, UI.ui, config}`; `UI.ui → {state, config}`. Vì vậy `chat.py` **import trễ** `filetransfer` ở trong hàm (tránh `chat ↔ filetransfer`).
 
 ## 5. Luồng giao diện (UI flow)
 
@@ -190,8 +190,8 @@ Khi `stdout` bị pipe/redirect (test tự động, log), `ui` tự tắt màu �
 
 ```bash
 pip install -r requirements.txt
-py lanchat.py --name Vũ                       # 2 máy cùng LAN
-py lanchat.py --name Vũ --port 5001 --bcast 127.255.255.255   # nhiều bản 1 máy
+py src/lanchat.py --name Vũ                       # 2 máy cùng LAN
+py src/lanchat.py --name Vũ --port 5001 --bcast 127.255.255.255   # nhiều bản 1 máy
 ```
 
 - 2 máy: cả hai chạy lệnh đầu, cho Python qua Windows Firewall, dùng hotspot điện thoại nếu Wi-Fi trường chặn broadcast.
@@ -231,6 +231,6 @@ py lanchat.py --name Vũ --port 5001 --bcast 127.255.255.255   # nhiều bản 1
 
 ## 10. Việc còn lại theo owner
 
-- **Khánh:** thay `state.py`, `protocol.py`, `chat.py`; xử lý 2 người `/chat` nhau cùng lúc (giữ kết nối mới nhất — stub đã làm); kiểm tra header quá 1024 byte.
+- **Khánh:** thay `state.py`, `framing.py`, `chat.py`; xử lý 2 người `/chat` nhau cùng lúc (giữ kết nối mới nhất — stub đã làm); kiểm tra header quá 1024 byte.
 - **Tuấn:** thay `discovery.py`, `filetransfer.py`; chụp Wireshark; thử file lớn (> 100 MB) và mạng mất giữa chừng.
 - **Vũ:** review PR `warmup/khanh` + `warmup/tuan`; thêm cột ý kiến cho 10 quyết định kick-off; viết README cuối + ghép báo cáo.

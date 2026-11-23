@@ -76,13 +76,13 @@ Mỗi frame gồm **một dòng header kết thúc bằng `\n`**, theo sau (nế
 
 ## 4. Cấu trúc code và interface
 
-Mỗi file có một owner. Các module chỉ gọi nhau qua những hàm dưới đây, nên 3 người code song song được; ai muốn đổi chữ ký hàm thì báo cả nhóm trước.
+Mọi file dưới đây nằm trong `src/` (chạy bằng `py src/lanchat.py`). Mỗi file có một owner. Các module chỉ gọi nhau qua những hàm dưới đây, nên 3 người code song song được; ai muốn đổi chữ ký hàm thì báo cả nhóm trước.
 
 | File | Owner | Chứa gì |
 | --- | --- | --- |
 | `lanchat.py` | Vũ | Đọc tham số `--name`, `--port`, khởi động các thread, chạy vòng lặp nhập lệnh |
 | `state.py` | Khánh | Dữ liệu dùng chung + một `Lock` duy nhất |
-| `protocol.py` | Khánh | Đóng gói và đọc frame (`recv_line`, `recv_exact`) |
+| `framing.py` | Khánh | Đóng gói và đọc frame (`recv_line`, `recv_exact`) |
 | `chat.py` | Khánh | Acceptor, receiver, mở/đóng kết nối chat, gửi tin |
 | `discovery.py` | Tuấn | UDP broadcaster, listener, thread xóa peer quá 10 giây |
 | `filetransfer.py` | Tuấn | Gửi file (thread riêng), nhận file vào `downloads/` |
@@ -106,7 +106,7 @@ Quy tắc: giữ lock thật ngắn, **không** gọi `send()`/`recv()` hay `ui.
 ### Hàm giao tiếp giữa module
 
 ```python
-# protocol.py — Khánh
+# framing.py — Khánh (đặc tả ban đầu gọi là protocol.py)
 def send_frame(sock, header: str, payload: bytes = b"") -> None
 def recv_line(sock) -> str                 # đọc header đến '\n'
 def recv_exact(sock, n: int) -> bytes      # lặp recv() đến đủ n byte

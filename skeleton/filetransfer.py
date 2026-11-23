@@ -1,7 +1,7 @@
 """
 Gửi / nhận file — owner: Tuấn.
 
-Bản giao việc: copy ra thư mục gốc rồi viết code. Hợp đồng hàm chi tiết ở
+Bản giao việc, chỉ tham khảo — module thật ở src/filetransfer.py, không copy đè. Hợp đồng hàm chi tiết ở
 docs/khung-ung-dung.md mục 4.
 
 Luồng gửi: /send <file> -> kiểm tra file -> thread `file-sender` mở kết nối TCP

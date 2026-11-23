@@ -1,7 +1,7 @@
 """
 TCP chat — owner: Khánh.
 
-Bản giao việc: copy ra thư mục gốc rồi viết code. Hợp đồng hàm chi tiết ở
+Bản giao việc, chỉ tham khảo — module thật ở src/chat.py, không copy đè. Hợp đồng hàm chi tiết ở
 docs/khung-ung-dung.md mục 4; các module khác đang gọi đúng các hàm dưới đây.
 
 Thread: `tcp-acceptor` chờ accept(), mỗi kết nối một `tcp-receiver`.
@@ -18,10 +18,14 @@ bên nhận thấy purpose=file -> giao cho filetransfer.receive_file().
 
 import socket
 
-import config
-import protocol
-import state
-import ui
+try:  # cùng mẫu import với src/chat.py
+    from . import config, framing, state
+    from .UI import ui
+except ImportError:
+    import config
+    import framing
+    import state
+    from UI import ui
 
 
 def start_acceptor(port: int) -> None:
