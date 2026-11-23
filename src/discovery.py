@@ -12,10 +12,11 @@ several keys (one per interface it broadcasts on); `list_peers()` collapses
 those, see `state.peer_identity`.
 """
 
+import ipaddress
 import socket
 import threading
 import time
-import ipaddress
+
 import psutil
 
 try:
@@ -56,34 +57,64 @@ def _sender_socket() -> socket.socket | None:
         return _sender
 
 
+# def _interface_addresses():
+#     """Every IPv4 address object on this machine (psutil is cross-platform)."""
+#     for addresses in psutil.net_if_addrs().values():
+#         for address in addresses:
+#             if address.family == socket.AF_INET:
+#                 yield address
+
 def _interface_addresses():
-    """Every IPv4 address object on this machine (psutil is cross-platform)."""
-    for addresses in psutil.net_if_addrs().values():
+    """Every active non-loopback IPv4 address object on this machine."""
+    stats = psutil.net_if_stats()
+    for iface_name, addresses in psutil.net_if_addrs().items():
+        # Bỏ qua các card mạng đang tắt (disconnected / disabled) trên Windows
+        if iface_name in stats and not stats[iface_name].isup:
+            continue
         for address in addresses:
-            if address.family == socket.AF_INET:
+            if address.family == socket.AF_INET and address.address != "127.0.0.1":
                 yield address
 
 
+# def _broadcast_addresses() -> list[str]:
+#     """Broadcast address of every non-loopback interface, without duplicates."""
+#     found = []
+#     for address in _interface_addresses():
+#         if address.broadcast and address.address != "127.0.0.1" and address.broadcast not in found:
+#             found.append(address.broadcast)
+#     return found
+
 def _broadcast_addresses() -> list[str]:
-    """Broadcast address of every non-loopback interface, without duplicates."""
+    """Broadcast address of every active non-loopback interface, without duplicates."""
     found = []
     for address in _interface_addresses():
-        if address.address == "127.0.0.1":
-            continue
         bcast = address.broadcast
-        if not bcast and address.netmask:
+        # Trên Windows psutil không trả về .broadcast, tự tính từ IP + netmask
+        if not bcast and address.address and address.netmask:
             try:
-                net = ipaddress.IPv4Interface(f"{address.address}/{address.netmask}").network
+                net = ipaddress.IPv4Network(
+                    f"{address.address}/{address.netmask}", strict=False
+                )
                 bcast = str(net.broadcast_address)
             except ValueError:
                 continue
+
         if bcast and bcast not in found:
             found.append(bcast)
+
+    # Fallback cuối cùng nếu không tìm thấy card mạng nào có subnet mask hợp lệ
+    if not found:
+        found.append("255.255.255.255")
+
     return found
 
-def _local_addresses() -> set[str]:
-    return {address.address for address in _interface_addresses()}
+# def _local_addresses() -> set[str]:
+#     return {address.address for address in _interface_addresses()}
 
+def _local_addresses() -> set[str]:
+    addrs = {address.address for address in _interface_addresses()}
+    addrs.add("127.0.0.1")
+    return addrs
 
 def _send_to_broadcasts(sock: socket.socket, message: bytes, udp_port: int) -> None:
     for address in _broadcast_addresses():
