@@ -407,24 +407,28 @@ def deduplicate_peers() -> dict:
         if removed or flagged:
             _autosave()
         return {"removed": removed, "flagged": flagged}
-
 def load_settings() -> dict:
-    for _name in ("settings", "config", "SETTINGS", "CONFIG"):
-        _obj = globals().get(_name)
-        if isinstance(_obj, dict):
-            return _obj
+    """Lấy bản sao cấu hình hiện hành từ module settings."""
+    try:
+        from . import settings as _settings_mod
+        if hasattr(_settings_mod, "snapshot") and callable(_settings_mod.snapshot):
+            snap = _settings_mod.snapshot()
+            if isinstance(snap, dict):
+                return dict(snap)
+    except Exception:
+        pass
     return {}
 
+
 def save_settings(data: dict) -> None:
-    for _name in ("settings", "config", "SETTINGS", "CONFIG"):
-        _obj = globals().get(_name)
-        if isinstance(_obj, dict):
-            _obj.update(data)
-    for _fn_name in ("save_config", "save_all", "_save_config", "persist"):
-        _fn = globals().get(_fn_name)
-        if callable(_fn):
-            try:
-                _fn()
-            except TypeError:
-                _fn(data)
-            return
+    """Lưu dict cấu hình vào module settings và ghi ra đĩa."""
+    if not isinstance(data, dict):
+        return
+    try:
+        from . import settings as _settings_mod
+        if hasattr(_settings_mod, "set_many") and callable(_settings_mod.set_many):
+            _settings_mod.set_many(data)
+        if hasattr(_settings_mod, "save") and callable(_settings_mod.save):
+            _settings_mod.save()
+    except Exception:
+        pass

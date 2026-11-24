@@ -167,6 +167,7 @@ def open_chat(peer_key) -> None:
         my_name, my_port = state.me["name"], state.me["port"]
         peer_name = state.peers.get(peer_key, {}).get("name", str(peer_key))
     if already_open:
+        ui.show_history(peer_key)
         return
 
     sock = None

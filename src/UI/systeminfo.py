@@ -24,8 +24,10 @@ from pathlib import Path
 
 def _fmt_broadcast_sec(val: float) -> str:
     try:
-        import storage as _st
-        d = int(_st.load_settings().get("broadcast_decimals", 2))
+        _raw_d = settings.get("broadcast_decimals") if "settings" in globals() else None
+        if _raw_d is None and "storage" in globals() and hasattr(storage, "load_settings"):
+            _raw_d = storage.load_settings().get("broadcast_decimals")
+        d = int(_raw_d if _raw_d is not None else 2)
     except Exception:
         d = 2
     d = max(0, min(3, d))

@@ -78,6 +78,9 @@ BROADCAST_BAR_STYLES = {
 }
 
 DEFAULTS = {
+    "broadcast_decimals": 1,
+    "show_fps": False,
+    "ui_fps": 15,
     # Danh tính (RAM — lấy từ --name và --port khi khởi động)
     "name": "",
     "tcp_port": 5000,

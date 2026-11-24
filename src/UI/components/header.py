@@ -91,8 +91,41 @@ def status_fragments(*, firewall: str, signal: str, broadcast: str,
             (ok(broadcast), broadcast),
         ]
     fragments.append(("", "  "))
-    _st_fps = storage.load_settings()
-    if _st_fps.get("show_fps", True) and width >= 68:
+    _st_fps = {}
+    for _imp in ("from ... import settings as _s", "import settings as _s"):
+        try:
+            _ns = {}
+            exec(_imp, _ns)
+            _s = _ns.get("_s")
+            if _s and hasattr(_s, "snapshot"):
+                _st_fps = dict(_s.snapshot())
+                break
+        except Exception:
+            pass
+    if not _st_fps and hasattr(storage, "load_settings"):
+        _st_fps = storage.load_settings() or {}
+    _show_fps = bool(_st_fps.get("show_fps", True))
+    if _show_fps and width >= 68:
         _fps_now = float(_st_fps.get("ui_fps", 24) or 24)
         fragments.extend([("class:dim", "·  FPS: "), ("class:ok", f"{_fps_now:.1f}")])
     return fragments
+
+VALID_BROADCAST_STYLES = ("text", "blocks", "dots")
+
+
+def normalize_broadcast_style(style: str | None) -> str:
+    if isinstance(style, str):
+        val = style.strip().lower()
+        if val in VALID_BROADCAST_STYLES:
+            return val
+    return "text"
+
+
+def get_header_config() -> dict:
+    cfg = storage.load_settings()
+    if not isinstance(cfg, dict):
+        cfg = {}
+    cfg["broadcast_bar_style"] = normalize_broadcast_style(
+        cfg.get("broadcast_bar_style")
+    )
+    return cfg
