@@ -13,6 +13,7 @@ those, see `state.peer_identity`.
 """
 
 import ipaddress
+import random
 import socket
 import threading
 import time
@@ -20,11 +21,12 @@ import time
 import psutil
 
 try:
-    from . import config, protocol, state
+    from . import config, protocol, settings, state
     from .UI import ui
 except ImportError:
     import config
     import protocol
+    import settings
     import state
     from UI import ui
 
@@ -33,6 +35,7 @@ _lock = threading.Lock()                 # guards the two socket globals below
 _stop_event = threading.Event()          # set by stop(); ends the three threads
 _sender: socket.socket | None = None
 _listener_socket: socket.socket | None = None
+_next_broadcast_at: float = 0.0
 
 
 def _running() -> bool:
@@ -151,14 +154,22 @@ def announce_quit() -> None:
         udp_port = state.me["udp_port"]
     _send_to_broadcasts(sock, message, udp_port)
 
+def broadcast_countdown() -> tuple[float, float]:
+    """Trả về (thời_gian_còn_lại, tổng_chu_kỳ) tính bằng giây."""
+    interval = max(1.0, float(settings.get("broadcast_interval") or config.BROADCAST_INTERVAL))
+    remaining = max(0.0, _next_broadcast_at - time.monotonic())
+    return min(remaining, interval), interval
 
 def _broadcaster() -> None:
+    global _next_broadcast_at
     sock = _sender_socket()
     if sock is None:
         return
     while _running():
         _send_presence(sock)
-        _stop_event.wait(config.BROADCAST_INTERVAL)
+        interval = max(1.0, float(settings.get("broadcast_interval") or config.BROADCAST_INTERVAL))
+        _next_broadcast_at = time.monotonic() + interval
+        _stop_event.wait(interval)
 
 
 # ----------------------------------------------------------------- Receiving ----
@@ -300,3 +311,4 @@ def find_peer(name_or_number: str):
         return items[index][0]
     wanted = name_or_number.casefold()
     return next((key for key, info in items if info["name"].casefold() == wanted), None)
+

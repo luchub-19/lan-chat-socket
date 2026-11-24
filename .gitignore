@@ -30,3 +30,9 @@ Thumbs.db
 # File nhận được khi chạy chương trình
 downloads/
 *.part
+
+# Dữ liệu cục bộ của LAN Chat (lịch sử, cài đặt, danh sách file)
+.chat_data/
+*.db
+history.json
+config.json

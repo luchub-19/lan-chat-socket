@@ -10,7 +10,9 @@ bàn phím cho ui.run_prompt(). Mọi logic nằm ở module khác:
     protocol.py     định dạng gói tin (UDP + TCP)     framing.py   khung TCP
     discovery.py    UDP presence                       chat.py      TCP chat
     filetransfer.py gửi/nhận file                      state.py     trạng thái chung
-    UI/ui.py        in ra màn hình                     UI/commands.py  phân tích lệnh
+    settings.py     .chat_data/config.json             storage.py   lịch sử cục bộ
+    bootstrap.py    tạo .chat_data/ + .gitignore       UI/ui.py     in ra màn hình
+    UI/commands.py  phân tích lệnh                  UI/tui.py       layout full-screen
 """
 
 import argparse
@@ -19,14 +21,16 @@ import sys
 # Dual import: package form (`python -m src.lanchat`) first, then the flat form
 # used by `py src/lanchat.py`, where src/ itself is on sys.path.
 try:
-    from . import chat, config, discovery, protocol, state
+    from . import bootstrap, chat, config, discovery, protocol, state, storage
     from .UI import commands, ui
 except ImportError:
+    import bootstrap
     import chat
     import config
     import discovery
     import protocol
     import state
+    import storage
     from UI import commands, ui
 
 
@@ -70,6 +74,10 @@ def main(argv=None) -> int:
     args = parse_args(argv)
     _force_utf8_output()
 
+    # Nạp .chat_data/config.json (hoặc tạo mới), tạo thư mục dữ liệu, và bảo
+    # đảm .gitignore có đủ dòng. Không đụng gì tới socket.
+    bootstrap.prepare(args.name, args.port, args.udp_port)
+
     with state.lock:
         state.me.update(
             name=args.name, port=args.port, udp_port=args.udp_port, status="online"
@@ -97,6 +105,7 @@ def main(argv=None) -> int:
         discovery.announce_quit()
         chat.close_all()
         discovery.stop()
+        storage.flush()                 # ghi nốt lịch sử + metadata truyền file
         ui.goodbye(state.me)
     return 0
 

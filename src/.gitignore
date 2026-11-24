@@ -1,0 +1,7 @@
+
+# Dữ liệu cục bộ của LAN Chat
+.chat_data/
+downloads/
+*.db
+history.json
+config.json
