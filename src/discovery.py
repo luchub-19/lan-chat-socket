@@ -60,6 +60,13 @@ def _sender_socket() -> socket.socket | None:
         return _sender
 
 
+# def _interface_addresses():
+#     """Every IPv4 address object on this machine (psutil is cross-platform)."""
+#     for addresses in psutil.net_if_addrs().values():
+#         for address in addresses:
+#             if address.family == socket.AF_INET:
+#                 yield address
+
 def _interface_addresses():
     """Every active non-loopback IPv4 address object on this machine."""
     stats = psutil.net_if_stats()
@@ -71,6 +78,14 @@ def _interface_addresses():
             if address.family == socket.AF_INET and address.address != "127.0.0.1":
                 yield address
 
+
+# def _broadcast_addresses() -> list[str]:
+#     """Broadcast address of every non-loopback interface, without duplicates."""
+#     found = []
+#     for address in _interface_addresses():
+#         if address.broadcast and address.address != "127.0.0.1" and address.broadcast not in found:
+#             found.append(address.broadcast)
+#     return found
 
 def _broadcast_addresses() -> list[str]:
     """Broadcast address of every active non-loopback interface, without duplicates."""
@@ -96,12 +111,13 @@ def _broadcast_addresses() -> list[str]:
 
     return found
 
+# def _local_addresses() -> set[str]:
+#     return {address.address for address in _interface_addresses()}
 
 def _local_addresses() -> set[str]:
     addrs = {address.address for address in _interface_addresses()}
     addrs.add("127.0.0.1")
     return addrs
-
 
 def _send_to_broadcasts(sock: socket.socket, message: bytes, udp_port: int) -> None:
     for address in _broadcast_addresses():
