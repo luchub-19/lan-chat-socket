@@ -12,6 +12,8 @@ several keys (one per interface it broadcasts on); `list_peers()` collapses
 those, see `state.peer_identity`.
 """
 
+import ipaddress
+import random
 import socket
 import threading
 import time
@@ -19,11 +21,12 @@ import time
 import psutil
 
 try:
-    from . import config, protocol, state
+    from . import config, protocol, settings, state
     from .UI import ui
 except ImportError:
     import config
     import protocol
+    import settings
     import state
     from UI import ui
 
@@ -32,6 +35,7 @@ _lock = threading.Lock()                 # guards the two socket globals below
 _stop_event = threading.Event()          # set by stop(); ends the three threads
 _sender: socket.socket | None = None
 _listener_socket: socket.socket | None = None
+_next_broadcast_at: float = 0.0
 
 
 def _running() -> bool:
@@ -57,24 +61,46 @@ def _sender_socket() -> socket.socket | None:
 
 
 def _interface_addresses():
-    """Every IPv4 address object on this machine (psutil is cross-platform)."""
-    for addresses in psutil.net_if_addrs().values():
+    """Every active non-loopback IPv4 address object on this machine."""
+    stats = psutil.net_if_stats()
+    for iface_name, addresses in psutil.net_if_addrs().items():
+        # Bỏ qua các card mạng đang tắt (disconnected / disabled) trên Windows
+        if iface_name in stats and not stats[iface_name].isup:
+            continue
         for address in addresses:
-            if address.family == socket.AF_INET:
+            if address.family == socket.AF_INET and address.address != "127.0.0.1":
                 yield address
 
 
 def _broadcast_addresses() -> list[str]:
-    """Broadcast address of every non-loopback interface, without duplicates."""
+    """Broadcast address of every active non-loopback interface, without duplicates."""
     found = []
     for address in _interface_addresses():
-        if address.broadcast and address.address != "127.0.0.1" and address.broadcast not in found:
-            found.append(address.broadcast)
+        bcast = address.broadcast
+        # Trên Windows psutil không trả về .broadcast, tự tính từ IP + netmask
+        if not bcast and address.address and address.netmask:
+            try:
+                net = ipaddress.IPv4Network(
+                    f"{address.address}/{address.netmask}", strict=False
+                )
+                bcast = str(net.broadcast_address)
+            except ValueError:
+                continue
+
+        if bcast and bcast not in found:
+            found.append(bcast)
+
+    # Fallback cuối cùng nếu không tìm thấy card mạng nào có subnet mask hợp lệ
+    if not found:
+        found.append("255.255.255.255")
+
     return found
 
 
 def _local_addresses() -> set[str]:
-    return {address.address for address in _interface_addresses()}
+    addrs = {address.address for address in _interface_addresses()}
+    addrs.add("127.0.0.1")
+    return addrs
 
 
 def _send_to_broadcasts(sock: socket.socket, message: bytes, udp_port: int) -> None:
@@ -112,14 +138,22 @@ def announce_quit() -> None:
         udp_port = state.me["udp_port"]
     _send_to_broadcasts(sock, message, udp_port)
 
+def broadcast_countdown() -> tuple[float, float]:
+    """Trả về (thời_gian_còn_lại, tổng_chu_kỳ) tính bằng giây."""
+    interval = max(1.0, float(settings.get("broadcast_interval") or config.BROADCAST_INTERVAL))
+    remaining = max(0.0, _next_broadcast_at - time.monotonic())
+    return min(remaining, interval), interval
 
 def _broadcaster() -> None:
+    global _next_broadcast_at
     sock = _sender_socket()
     if sock is None:
         return
     while _running():
         _send_presence(sock)
-        _stop_event.wait(config.BROADCAST_INTERVAL)
+        interval = max(1.0, float(settings.get("broadcast_interval") or config.BROADCAST_INTERVAL))
+        _next_broadcast_at = time.monotonic() + interval
+        _stop_event.wait(interval)
 
 
 # ----------------------------------------------------------------- Receiving ----
@@ -261,3 +295,4 @@ def find_peer(name_or_number: str):
         return items[index][0]
     wanted = name_or_number.casefold()
     return next((key for key, info in items if info["name"].casefold() == wanted), None)
+

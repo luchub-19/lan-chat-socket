@@ -13,6 +13,10 @@ Open chats live in `state.connections[peer_key] = {"sock", "name"}`.
 Whoever removes an entry (`_remove`) is also the one who closes its socket.
 File transfers reach the same listening port but use their own short-lived
 connection (`HI|...|file`), which is handed to filetransfer.receive_file.
+
+Multi-Peer (UI): `send_message()` gửi cùng một câu cho mọi peer đang được
+tick chọn — vẫn là N frame `MSG` độc lập trên N kết nối 1-1, không có
+group/room nào ở tầng giao thức.
 """
 
 import socket
@@ -63,6 +67,8 @@ def _remove(key, sock: socket.socket | None = None) -> None:
         del state.connections[key]
         if state.current == key:
             state.current = None
+        # Mất kết nối thì không còn trong danh sách người nhận Multi-Peer.
+        state.multi.discard(key)
     _close(entry["sock"])
 
 
@@ -76,9 +82,11 @@ def _deliver(key, name: str, text: str) -> None:
             state.unread[key] = state.unread.get(key, 0) + 1
             unread = state.unread[key]
     if visible:
-        ui.chat_line(name, text)
+        ui.chat_line(name, text, key=key)
     else:
-        ui.notice(f"New message from {name} ({unread} unread)")
+        # `key=`: UI cần biết gói tin này của peer nào để đặt bong bóng, toast
+        # và badge đúng chỗ (trước đây UI đoán theo state.current).
+        ui.message_received(key, name, text, unread)
 
 
 def _message_loop(sock: socket.socket, key, name: str) -> None:
@@ -185,22 +193,49 @@ def open_chat(peer_key) -> None:
     ui.notice(f"Chatting with {peer_name}")
 
 
-def send_message(text: str) -> None:
-    """Send `text` to the current chat."""
+def _send_to(key, text: str, *, echo: bool) -> bool:
+    """Gửi `text` tới đúng một peer (không đổi `state.current`)."""
     with state.lock:
-        key = state.current
         entry = state.connections.get(key)
         my_name = state.me["name"]
     if entry is None:
-        ui.error("Use /chat <name> first")
-        return
+        ui.warn(f"Message failed: chưa có kết nối chat với {key[0]}:{key[1]}")
+        return False
     payload = text.encode()
     try:
         framing.send_frame(entry["sock"], protocol.msg_header(len(payload)), payload)
-        ui.chat_line(my_name, text, mine=True)
     except OSError as exc:
         ui.warn(f"Message failed: {exc}")
         _remove(key, entry["sock"])
+        return False
+    if echo:
+        ui.chat_line(my_name, text, mine=True, key=key)
+    return True
+
+
+def send_message(text: str) -> bool:
+    """Gửi `text` tới người đang chat, hoặc tới MỌI peer đang tick chọn.
+
+    Multi-Peer không tạo group ở tầng mạng: mỗi người nhận một frame MSG
+    riêng trên kết nối 1-1 của họ (`[Tuấn],[Khánh] > xin chào` = 2 lần
+    `MSG` + `_deliver` như bình thường), khung chat chung chỉ là cách UI gộp
+    các cuộc trò chuyện lại để hiển thị.
+    """
+    with state.lock:
+        selected = [key for key in state.multi if key in state.connections]
+        current = state.current
+        my_name = state.me["name"]
+    if not selected and current is None:
+        ui.error("Use /chat <name> first")
+        return False
+    if selected:
+        ok = False
+        for key in selected:
+            ok = _send_to(key, text, echo=False) or ok
+        if ok:
+            ui.chat_line(my_name, text, mine=True, multi=True)
+        return ok
+    return _send_to(current, text, echo=True)
 
 
 def leave_chat() -> None:
@@ -219,6 +254,19 @@ def leave_chat() -> None:
     ui.notice("Left the chat")
 
 
+def close_chat(key) -> None:
+    """Đóng một cuộc chat cụ thể (giữ các kết nối khác đang mở)."""
+    with state.lock:
+        entry = state.connections.get(key)
+    if entry is None:
+        return
+    try:
+        framing.send_frame(entry["sock"], protocol.BYE)
+    except OSError:
+        pass
+    _remove(key, entry["sock"])
+
+
 def close_all() -> None:
     """Shutdown: BYE every open chat, close all sockets, stop listening."""
     global _acceptor
@@ -226,6 +274,7 @@ def close_all() -> None:
         entries = list(state.connections.values())
         state.connections.clear()
         state.current = None
+        state.multi.clear()
     for entry in entries:
         try:
             framing.send_frame(entry["sock"], protocol.BYE)

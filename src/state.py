@@ -6,6 +6,10 @@ Rules:
 * `shutdown` is set once, by /quit or Ctrl+C; every loop checks it.
 
 Terminology: a *peer key* is `(ip, tcp_port)`.
+
+`multi` only adds a UI-level list of selected recipients: messages are still
+sent one-to-one on the existing connections, so nothing about the protocol,
+the handshake or the socket lifecycle changes.
 """
 
 import threading
@@ -37,6 +41,12 @@ history = {}
 unread = {}
 # Peer key of the chat that is on screen, or None.
 current = None
+# UI: set of peer keys ticked for Multi-Peer send (`[✓] Tuấn`). Only peers with
+# an open connection are used; the set is cleared when a connection dies.
+multi = set()
+# UI: chế độ "chọn nhiều" đang bật (bật bằng /multi). Ngoài chế độ này sidebar
+# không nhận Space để tick -> không còn chọn nhầm khi đang chat.
+multi_mode = False
 
 
 def peer_identity(key, info) -> tuple:
