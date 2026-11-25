@@ -408,23 +408,14 @@ def deduplicate_peers() -> dict:
             _autosave()
         return {"removed": removed, "flagged": flagged}
 
+
 def load_settings() -> dict:
-    for _name in ("settings", "config", "SETTINGS", "CONFIG"):
-        _obj = globals().get(_name)
-        if isinstance(_obj, dict):
-            return _obj
-    return {}
+    """Bản sao cấu hình hiện hành (module settings)."""
+    return settings.snapshot()
+
 
 def save_settings(data: dict) -> None:
-    for _name in ("settings", "config", "SETTINGS", "CONFIG"):
-        _obj = globals().get(_name)
-        if isinstance(_obj, dict):
-            _obj.update(data)
-    for _fn_name in ("save_config", "save_all", "_save_config", "persist"):
-        _fn = globals().get(_fn_name)
-        if callable(_fn):
-            try:
-                _fn()
-            except TypeError:
-                _fn(data)
-            return
+    """Ghi dict cấu hình vào module settings rồi lưu ra đĩa."""
+    if isinstance(data, dict):
+        settings.set_many(data)
+        settings.save()

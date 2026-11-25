@@ -22,16 +22,6 @@ import threading
 import time
 from pathlib import Path
 
-def _fmt_broadcast_sec(val: float) -> str:
-    try:
-        import storage as _st
-        d = int(_st.load_settings().get("broadcast_decimals", 2))
-    except Exception:
-        d = 2
-    d = max(0, min(3, d))
-    return f"{max(0.0, float(val)):.{d}f}"
-
-
 try:
     from .. import config, discovery, settings, state, storage
 except ImportError:  # chạy `py src/lanchat.py`
@@ -40,6 +30,12 @@ except ImportError:  # chạy `py src/lanchat.py`
     import settings
     import state
     import storage
+
+
+def _fmt_broadcast_sec(val: float) -> str:
+    d = max(0, min(3, int(settings.get("broadcast_decimals"))))
+    return f"{max(0.0, float(val)):.{d}f}"
+
 
 IS_WINDOWS = os.name == "nt"
 CREATE_NO_WINDOW = 0x08000000 if IS_WINDOWS else 0

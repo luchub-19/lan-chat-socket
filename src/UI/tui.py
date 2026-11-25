@@ -518,7 +518,7 @@ class ChatControl(UIControl):
             cond = it.get("visible_if")
             if cond:
                 dep_key, dep_val = cond
-                cur_val = self.settings_draft.get(dep_key, settings.get(dep_key))
+                cur_val = self.app.settings_draft.get(dep_key, settings.get(dep_key))
                 if cur_val != dep_val:
                     continue
             visible.append(it)
@@ -1649,13 +1649,13 @@ class TuiApp:
                     "label": "  └─ Số chữ số thập phân",
                     "kind": "choice",
                     "options": [0, 1, 2, 3],
-                    "visible_if": ("broadcast_bar_style", "seconds"),
+                    "visible_if": ("broadcast_bar_style", "text"),
                 },
                 {
                     "key": "ui_fps",
                     "label": "Tốc độ khung hình (FPS)",
                     "kind": "choice",
-                    "options": [12, 24, 60],
+                    "options": list(settings.UI_FPS_CHOICES),
                 },
                 {
                     "key": "show_fps",
@@ -1803,14 +1803,6 @@ class TuiApp:
         key = item["key"]
         if kind == "bool":
             self.settings_draft[key] = not bool(self.settings_draft.get(key, settings.get(key)))
-            _cur = storage.load_settings()
-            _cur.update(self.settings_draft)
-            storage.save_settings(_cur)
-            if key == "ui_fps":
-                try:
-                    self._ptk_app.refresh_interval = 1.0 / int(self.settings_draft["ui_fps"])
-                except Exception:
-                    pass
         elif kind == "choice":
             options = item["options"]
             try:
@@ -1818,6 +1810,15 @@ class TuiApp:
             except ValueError:
                 position = 0
             self.settings_draft[key] = options[(position + direction) % len(options)]
+            if key == "ui_fps" and getattr(self, "_app", None) is not None:
+                try:
+                    _fps = int(self.settings_draft["ui_fps"])
+                    if _fps > 0:
+                        self._app.refresh_interval = 1.0 / _fps
+                except Exception:
+                    pass
+            if key in ("ui_fps", "show_fps"):
+                self._invalidate()
         elif kind == "key":
             choices = list(settings.KEYBIND_CHOICES)
             try:
@@ -1905,15 +1906,24 @@ class TuiApp:
                 for key, value in self.settings_draft.items()
                 if key not in ("name", "tcp_port", "udp_port")
             }
-            settings.set_many(values)
+            changed = settings.set_many(values)
             name = self.settings_draft.get("name")
             rename = bool(name) and name != settings.get("name")
             if rename:
                 settings.set("name", name)
-            settings.save()
-            self.apply_preview_settings()
-            if rename:
                 self._dispatch("rename", name)
+            settings.save()
+            self.settings_values = settings.snapshot()
+            self.settings_draft = dict(self.settings_values)
+            if "ui_fps" in changed and getattr(self, "_app", None) is not None:
+                try:
+                    fps = int(settings.get("ui_fps") or 0)
+                    if fps > 0:
+                        self._app.refresh_interval = 1.0 / fps
+                except Exception:
+                    pass
+            self.apply_preview_settings()
+            self._invalidate()
             self.model.add_log(
                 Entry("notice", _now(), text="Đã lưu cài đặt (áp dụng ngay, không cần khởi động lại)")
             )
@@ -1923,7 +1933,6 @@ class TuiApp:
         self.settings_mode = "view"
         self.settings_edit_text = ""
         self.set_tab(view.TAB_CHAT)
-
     # == key bindings =======================================================
     def _build_keys(self) -> None:
         """Toàn bộ phím tắt.
@@ -2396,7 +2405,7 @@ class TuiApp:
             full_screen=True,
             # Chuột: chỉ để con lăn cuộn khung chat; không có handler click nào.
             mouse_support=True,
-            refresh_interval=1 / 24,
+            refresh_interval=1 / settings.get("ui_fps"),
             before_render=self._before_render,
             input=input,
             output=output,

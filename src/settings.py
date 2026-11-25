@@ -78,6 +78,9 @@ BROADCAST_BAR_STYLES = {
 }
 
 DEFAULTS = {
+    "broadcast_decimals": 1,
+    "show_fps": False,
+    "ui_fps": 24,
     # Danh tính (RAM — lấy từ --name và --port khi khởi động)
     "name": "",
     "tcp_port": 5000,
@@ -125,7 +128,12 @@ PERSISTED = (
     "key_history",
     "broadcast_interval",
     "broadcast_bar_style",
+    "broadcast_decimals",
+    "ui_fps",
+    "show_fps",
 )
+
+UI_FPS_CHOICES = (12, 24, 60)
 
 ENCODING = "utf-8"
 
@@ -161,6 +169,12 @@ def sanitize(raw: dict) -> dict:
         ):
             continue
         if key == "nav_mode" and value not in NAV_MODES:
+            continue
+        if key == "ui_fps" and value not in UI_FPS_CHOICES:
+            continue
+        if key == "broadcast_decimals" and not 0 <= value <= 3:
+            continue
+        if key == "broadcast_bar_style" and value not in BROADCAST_BAR_STYLES:
             continue
         if key in ("key_downloads", "key_settings", "key_history"):
             value = " ".join(str(value).split())[:24]

@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 try:
-    from ... import state, storage
+    from ... import settings, state
 except ImportError:
+    import settings
     import state
-    import storage
 
 TAB_CHAT = "chat"
 TAB_HISTORY = "history"
@@ -91,8 +91,6 @@ def status_fragments(*, firewall: str, signal: str, broadcast: str,
             (ok(broadcast), broadcast),
         ]
     fragments.append(("", "  "))
-    _st_fps = storage.load_settings()
-    if _st_fps.get("show_fps", True) and width >= 68:
-        _fps_now = float(_st_fps.get("ui_fps", 24) or 24)
-        fragments.extend([("class:dim", "·  FPS: "), ("class:ok", f"{_fps_now:.1f}")])
+    if settings.get("show_fps") and width >= 68:
+        fragments.extend([("class:dim", "·  FPS: "), ("class:ok", str(settings.get("ui_fps")))])
     return fragments
