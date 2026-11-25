@@ -1655,7 +1655,7 @@ class TuiApp:
                     "key": "ui_fps",
                     "label": "Tốc độ khung hình (FPS)",
                     "kind": "choice",
-                    "options": [12, 24, 60],
+                    "options": list(settings.UI_FPS_CHOICES),
                 },
                 {
                     "key": "show_fps",
@@ -1803,16 +1803,6 @@ class TuiApp:
         key = item["key"]
         if kind == "bool":
             self.settings_draft[key] = not bool(self.settings_draft.get(key, settings.get(key)))
-            _cur = storage.load_settings()
-            _cur.update(self.settings_draft)
-            storage.save_settings(_cur)
-            if key == "ui_fps":
-                try:
-                    if getattr(self, '_app', None) is not None:
-
-                        self._app.refresh_interval = 1.0 / int(self.settings_draft["ui_fps"])
-                except Exception:
-                    pass
         elif kind == "choice":
             options = item["options"]
             try:
@@ -2415,7 +2405,7 @@ class TuiApp:
             full_screen=True,
             # Chuột: chỉ để con lăn cuộn khung chat; không có handler click nào.
             mouse_support=True,
-            refresh_interval=1 / 24,
+            refresh_interval=1 / settings.get("ui_fps"),
             before_render=self._before_render,
             input=input,
             output=output,

@@ -659,8 +659,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
-print("SMOKE_TUI_OK")
-
-if __name__ == "__main__":
-    print("SMOKE_TUI_OK")
