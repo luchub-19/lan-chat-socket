@@ -395,7 +395,11 @@ def main() -> int:
         all(t in settings_screen for t in ("Hiển thị", "Thông báo", "Lưu trữ", "Phím tắt")),
     )
     check("Settings: giá trị dài không bị cắt", "Dark Green (mặc định)" in settings_screen)
-    check("Settings: hiện phím tắt", "c-j" in settings_screen and "c-p" in settings_screen)
+    # Settings chia trang (← / →): phím tắt nằm ở trang cuối "Phím tắt & Broadcast".
+    keys_app = fresh_app(tab="settings")
+    keys_app.settings_page = len(keys_app.settings_pages()) - 1
+    keys_screen = render(keys_app)
+    check("Settings: hiện phím tắt", "c-j" in keys_screen and "c-p" in keys_screen)
 
     # History tab
     history_screen = render(fresh_app(tab="history"))
@@ -566,8 +570,10 @@ def main() -> int:
     check("Prompt có nhãn NAV", view.prompt_text(tab=view.TAB_CHAT, nav_mode=True).startswith("NAV "))
     check("Prompt có nhãn MULTI",
           view.prompt_text(tab=view.TAB_CHAT, nav_mode=True, multi_mode=True).startswith("MULTI "))
+    # settings_items() chỉ trả trang đang mở -> duyệt mọi trang.
     check("Settings có mục chọn chế độ điều hướng",
-          any(item.get("key") == "nav_mode" for item in fresh_app().settings_items()))
+          any(item.get("key") == "nav_mode"
+              for _, items in fresh_app().settings_pages() for item in items))
 
     # 4) Pane Settings/Downloads nhận ↓ sau khi bật nav mode.
     pane_app = fresh_app()
@@ -613,6 +619,25 @@ def main() -> int:
     drive(scroll_app, ["\x1b[6~"])          # PageDown
     check("PageDown về lại đáy chat", scroll_app._chat.scroll_back == 0,
           str(scroll_app._chat.scroll_back))
+
+    # 5a) Cache khung chat không được làm đứng hình: log mới, đổi kích thước.
+    def content_text(content) -> str:
+        return "".join(
+            "".join(fragment[1] for fragment in content.get_line(i)) for i in range(content.line_count)
+        )
+
+    with state.lock:
+        state.current = None
+    log_app = fresh_app()
+    log_app._chat.create_content(80, 20)
+    log_app.model.add_log(ui._tui_mod.Entry("notice", "21:10", text="LOG-MOI-SAU-KHI-VE"))
+    check("System Logs hiện log mới sau lần vẽ đầu",
+          "LOG-MOI-SAU-KHI-VE" in content_text(log_app._chat.create_content(80, 20)))
+    with state.lock:
+        state.current = ("10.0.0.5", 5000)
+    scroll_app._chat.create_content(80, 20)
+    check("khung chat vẽ lại theo chiều cao mới",
+          scroll_app._chat.create_content(80, 35).line_count == 35)
 
     # 5b) Thanh trượt: hiện ký tự thật (track/con trượt) khi chat dài, tự ẩn khi ngắn.
     bar_app = fresh_app(populate=True)
