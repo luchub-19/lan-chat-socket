@@ -57,6 +57,7 @@ from prompt_toolkit.layout import (
 from prompt_toolkit.layout.margins import Margin
 from prompt_toolkit.mouse_events import MouseEventType
 from prompt_toolkit.styles import Style
+from prompt_toolkit.utils import get_cwidth
 from prompt_toolkit.widgets import Frame, TextArea
 
 
@@ -524,20 +525,36 @@ class ChatControl(UIControl):
             visible.append(it)
         return visible
 
+    @staticmethod
+    def _settings_page_tabs(titles: list, page_idx: int, width: int) -> list:
+        """Thanh chuyển trang Settings (← / →), tự rút gọn để không bị cắt.
+
+        Thử lần lượt: tên đầy đủ có chữ "Trang:" → tên đầy đủ → tên ngắn (bỏ
+        phần sau " & ") → chỉ số trang (trừ trang đang mở). Lấy cách đầu tiên
+        vừa khung, để trang 4 luôn nhìn thấy được kể cả khi cửa sổ hẹp.
+        """
+        short = [title.split(" & ")[0] for title in titles]
+        numbers = [title.split(" ")[0] for title in titles]
+        compact = [short[i] if i == page_idx else numbers[i] for i in range(len(titles))]
+        variants = (("  Trang: ", titles, "  "), ("  ", titles, " "), ("  ", short, " "), ("  ", compact, " "))
+        for prefix, names, gap in variants:
+            total = get_cwidth(prefix) + sum(get_cwidth(f" {n} ") + len(gap) for n in names)
+            if total <= width:
+                break
+        line = [("class:dim", prefix)]
+        for idx, name in enumerate(names):
+            style = "class:sidebar.selected" if idx == page_idx else "class:dim"
+            line.append((style, f" {name} "))
+            line.append(("class:dim", gap))
+        return line
+
     def _settings_pane(self, width: int) -> list:
         pages = self.app.settings_pages()
         page_idx = max(0, min(getattr(self.app, "settings_page", 0), len(pages) - 1))
         _, items = pages[page_idx]
         cursor = max(0, min(self.app.settings_cursor, max(0, len(items) - 1)))
 
-        # Thanh tiêu đề chuyển trang bằng ← / →
-        tab_line = [("class:dim", "  Trang: ")]
-        for idx, (title, _) in enumerate(pages):
-            if idx == page_idx:
-                tab_line.append(("class:sidebar.selected", f" {title} "))
-            else:
-                tab_line.append(("class:dim", f" {title} "))
-            tab_line.append(("class:dim", "  "))
+        tab_line = self._settings_page_tabs([title for title, _ in pages], page_idx, width)
 
         lines = [
             tab_line,
@@ -595,33 +612,55 @@ class ChatControl(UIControl):
         ])
         return lines
     
-    def create_content(self, width: int, height: int) -> UIContent:
-        if self.app.tab == view.TAB_CHAT:
-            mp = getattr(self.app, "multi_peers", None)
-            entries = self.app.model.multi_entries(mp) if mp else self.app.model._chats.get(state.current, [])
-            last_entry = entries[-1] if entries else None
-            cache_key = (
-                state.current,
-                len(entries),
-                id(last_entry),
-                getattr(last_entry, "text", None),
-                max(20, width),
-            )
-            cached = getattr(self, "_chat_lines_cache", None)
-            if cached and cached[0] == cache_key:
-                content = cached[1]
-                self.total_lines = content.line_count
-                return content
-            content = self._render_content_uncached(width, height)
-            self._chat_lines_cache = (cache_key, content)
-            return content
-        return self._render_content_uncached(width, height)
+    def _chat_cache_key(self, width: int):
+        """Khoá cache cho danh sách dòng bong bóng, hoặc None nếu không nên cache.
 
-    def _render_content_uncached(self, width: int, height: int) -> UIContent:
+        Chỉ cache phần tốn CPU (dựng bong bóng từ các tin nhắn). Phần cắt theo
+        `scroll_back`/`height` vẫn làm lại mỗi khung hình, nên PageUp, con lăn
+        chuột và đổi kích thước cửa sổ luôn có hiệu lực. System Logs và màn hình
+        "Bắt đầu cuộc trò chuyện…" rẻ nên không cache (tránh đứng hình log).
+        """
+        if self.app.tab != view.TAB_CHAT:
+            return None
+        selected = _selected_keys()
+        if selected:
+            target = frozenset(selected)
+            entries = self.model.multi_entries(selected)
+        else:
+            with state.lock:
+                target = state.current
+            if target is None:
+                return None
+            entries = self.model.chat_for(target)
+        if not entries:
+            return None
+        last_entry = entries[-1]
+        return (
+            target,
+            len(entries),
+            id(last_entry),
+            getattr(last_entry, "text", None),
+            width,
+            bool(settings.get("show_timestamps")),
+            settings.get("bubble_style"),
+            settings.get("name"),
+        )
+
+    def create_content(self, width: int, height: int) -> UIContent:
+        return self._render_content(width, height)
+
+    def _render_content(self, width: int, height: int) -> UIContent:
         width = max(width, 12)
         self.height = max(height, 1)
         self.width = width
-        lines = self._lines(width)
+        cache_key = self._chat_cache_key(width)
+        cached = getattr(self, "_chat_lines_cache", None)
+        if cache_key is not None and cached and cached[0] == cache_key:
+            lines = cached[1]
+        else:
+            lines = self._lines(width)
+            if cache_key is not None:
+                self._chat_lines_cache = (cache_key, lines)
         self.total_lines = len(lines)
         max_back = max(0, len(lines) - self.height)
         self.scroll_back = max(0, min(self.scroll_back, max_back))
