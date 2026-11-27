@@ -3,7 +3,8 @@
 = Khó khăn và cách giải quyết
 
 // Các dòng dưới đây suy ra từ mã nguồn và lịch sử commit; cả nhóm kiểm tra lại,
-// bỏ dòng không đúng và thêm khó khăn thật đã gặp (Wi-Fi trường, Firewall...).
+// bỏ dòng không đúng và thêm khó khăn thật đã gặp (Firewall...).
+// Wi-Fi của trường không chặn broadcast nên không đưa vào bảng.
 #figure(
   table(
     columns: (1fr, 1.2fr, 1.4fr),
@@ -11,10 +12,6 @@
     [Máy Windows không nhận hoặc không gửi được broadcast],
     [Windows Firewall chặn Python; trên Windows `psutil` không trả về địa chỉ broadcast của card mạng],
     [Cho Python qua Firewall; tự tính địa chỉ broadcast từ IP và netmask, bỏ qua card mạng đang tắt],
-
-    [Wi-Fi của trường chặn gói broadcast],
-    [Mạng công cộng thường cách ly các máy với nhau],
-    [Thử nghiệm qua hotspot điện thoại #todo[xác nhận]],
 
     [Một người hiện thành nhiều dòng trong danh sách],
     [Máy có nhiều card mạng gửi gói chào trên mỗi card nên có nhiều IP],

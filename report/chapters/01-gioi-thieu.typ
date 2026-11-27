@@ -26,7 +26,7 @@ Ngoài yêu cầu của đề, nhóm làm thêm giao diện toàn màn hình nhi
     [Ngôn ngữ], [Python 3.10+; dùng thư viện chuẩn `socket`, `threading` @python-socket @python-threading],
     [Thư viện ngoài], [`prompt_toolkit` (giao diện terminal) @prompt-toolkit, `psutil` (liệt kê card mạng)],
     [Hệ điều hành], [#todo[Windows/Linux của từng máy thử nghiệm]],
-    [Mạng thử nghiệm], [#todo[ví dụ: hotspot điện thoại, 3 laptop]],
+    [Mạng thử nghiệm], [Wi-Fi của trường (không chặn broadcast); #todo[số máy]],
     [Công cụ], [Wireshark, `nc` (netcat), Git/GitHub],
   ),
   caption: [Môi trường và công cụ sử dụng],

@@ -13,7 +13,7 @@ python src/lanchat.py --name Khánh --port 5002
 ```
 
 Lưu ý khi chạy trên nhiều máy:
-- Các máy phải ở cùng một mạng con. Wi-Fi công cộng thường chặn broadcast; khi đó nên dùng hotspot điện thoại.
+- Các máy phải ở cùng một mạng con. Wi-Fi của trường không chặn broadcast nên chạy được trực tiếp. Một số Wi-Fi công cộng khác bật chế độ cách ly máy khách (client isolation) và chặn broadcast; khi đó có thể dùng hotspot điện thoại.
 - Trên Windows, lần chạy đầu cần cho phép Python qua Windows Firewall, nếu không sẽ không nhận được gói UDP.
 - Kiểm thử tự động: `python tests/e2e_network.py` và `python tests/e2e_multi.py`.
 

@@ -1,7 +1,8 @@
 // Báo cáo đồ án Socket — LAN Chat & File Sharing
 // Biên dịch:  typst compile report/main.typ        (ra report/main.pdf)
 // Xem trực tiếp khi viết:  typst watch report/main.typ
-#import "template.typ": *
+#import "template.typ": * // chỗ này bị cc j ko cho t compile v?? 
+//tao compile bthg ma. check phien ban compiler di, t xai ban 0.15.1
 
 #let members = (
   (id: "25127076", name: "Nguyễn Quốc Khánh",
@@ -21,7 +22,7 @@
   class: "25C04",
   members: members,
   lecturer: "Chung Thùy Linh",
-  place-date: "Thành phố Hồ Chí Minh, tháng 11 năm 2026",
+  place-date: "Thành phố Hồ Chí Minh, ngày 29 tháng 11 năm 2026",
   short-title: "Đồ án LAN Chat – Nhóm 09",
 )
 

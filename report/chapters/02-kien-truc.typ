@@ -14,7 +14,6 @@ Mỗi giao thức vận chuyển được dùng cho đúng việc nó làm tốt
   image("../images/architecture.png", width: 85%),
   caption: [Kiến trúc một peer: phần UDP (tìm nhau) và phần TCP (chat, file) gặp nhau ở dữ liệu dùng chung],
 ) <fig-kien-truc>
-// TODO: ảnh hiện tại mờ (576x381 px) và vẽ theo bản đặc tả nháp, cần thay sau.
 
 == Các module mã nguồn
 Mã nguồn chia theo nguyên tắc: tầng mạng không biết gì về cách hiển thị, tầng giao diện không mở socket. Mọi thông báo ra màn hình đi qua một cửa duy nhất là module `UI/ui.py`.

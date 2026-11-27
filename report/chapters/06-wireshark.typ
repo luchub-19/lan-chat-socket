@@ -3,7 +3,7 @@
 = Kiểm thử và minh chứng Wireshark
 
 == Kịch bản kiểm thử
-Nhóm kiểm thử theo hai cách. Cách thứ nhất là chạy trên nhiều máy thật trong cùng một mạng Wi-Fi. Cách thứ hai là chạy nhiều bản trên một máy với cổng TCP khác nhau (`--port 5001`, `--port 5002`). Thư mục `tests/` có thêm các script kiểm thử tự động: `e2e_network.py` chạy hai bản chương trình thật rồi kiểm tra tìm nhau, chat tiếng Việt hai chiều, gửi file và ghi lịch sử; `e2e_multi.py` kiểm tra gửi nhiều người vẫn là từng frame `MSG` riêng.
+Nhóm kiểm thử theo hai cách. Cách thứ nhất là chạy trên nhiều máy thật cùng kết nối Wi-Fi của trường. Cách thứ hai là chạy nhiều bản trên một máy với cổng TCP khác nhau (`--port 5001`, `--port 5002`). Thư mục `tests/` có thêm các script kiểm thử tự động: `e2e_network.py` chạy hai bản chương trình thật rồi kiểm tra tìm nhau, chat tiếng Việt hai chiều, gửi file và ghi lịch sử; `e2e_multi.py` kiểm tra gửi nhiều người vẫn là từng frame `MSG` riêng.
 
 #figure(
   table(
