@@ -12,6 +12,7 @@
 
 ## Tài liệu
 
+- [Hướng dẫn sử dụng từ cơ bản đến nâng cao](docs/huong-dan-su-dung.md): thực hành 10 phút, thao tác chat/file/Multi-Peer, xử lý lỗi và kịch bản demo họp nhóm
 - [Tổng quan nhóm](docs/tong-quan.md): đồ án là gì, phân công, quy trình, timeline
 - [Đặc tả giao thức + interface](docs/dac-ta.md): giao thức UDP/TCP, cấu trúc code, hàm giao tiếp giữa module
 - [Khung ứng dụng + hợp đồng hàm + luồng UI](docs/khung-ung-dung.md): hằng số HOST/PORT, thread, chữ ký hàm giữa các module, thiết kế giao diện terminal
