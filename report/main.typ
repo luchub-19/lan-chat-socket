@@ -1,16 +1,18 @@
 // Báo cáo đồ án Socket — LAN Chat & File Sharing
 // Biên dịch:  typst compile report/main.typ        (ra report/main.pdf)
 // Xem trực tiếp khi viết:  typst watch report/main.typ
-#import "template.typ": * // chỗ này bị cc j ko cho t compile v?? 
-//tao compile bthg ma. check phien ban compiler di, t xai ban 0.15.1
+#import "template.typ": *
 
 #let members = (
   (id: "25127076", name: "Nguyễn Quốc Khánh",
-   email: "nqkhanh2510@clc.fitus.edu.vn", module: "Giao thức + TCP chat", share: "100 %"),
+   email: "nqkhanh2510@clc.fitus.edu.vn", module: "Giao thức + TCP chat", share: "100 %",
+   sign: "images/sign-khanh.png"),
   (id: "25127542", name: "Đàm Anh Tuấn",
-   email: "datuan2535@clc.fitus.edu.vn", module: "UDP discovery + gửi file", share: "100 %"),
+   email: "datuan2535@clc.fitus.edu.vn", module: "UDP discovery + gửi file", share: "100 %",
+   sign: "images/sign-tuan.png"),
   (id: "25127555", name: "Đỗ Tấn Hoàng Vũ",
-   email: "dthvu2518@clc.fitus.edu.vn", module: "Giao diện + tài liệu", share: "100 %"),
+   email: "dthvu2518@clc.fitus.edu.vn", module: "Giao diện + tài liệu", share: "100 %",
+   sign: "images/sign-vu.png"),
 )
 
 #show: project.with(
@@ -32,12 +34,13 @@
 
 #align(center)[*Bảng A.* Thành viên, phân công và tỷ lệ đóng góp (có chữ ký xác nhận)]
 #table(
-  columns: (auto, 1.6fr, auto, 1.5fr, auto, 1fr),
+  columns: (auto, 1.5fr, auto, 1.4fr, auto, 1.3fr),
   align: (center, left, left, left, center, center),
   [STT], [Họ và tên], [MSSV], [Phụ trách], [Tỷ lệ], [Chữ ký],
   ..members
     .enumerate()
-    .map(((i, m)) => (str(i + 1), m.name, m.id, m.module, m.share, v(1.4cm)))
+    .map(((i, m)) => (str(i + 1), m.name, m.id, m.module, m.share,
+      if "sign" in m { image(m.sign, width: 100%) } else { v(1.4cm) }))
     .flatten(),
 )
 

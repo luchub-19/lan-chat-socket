@@ -4,7 +4,7 @@
 
 // Các dòng dưới đây suy ra từ mã nguồn và lịch sử commit; cả nhóm kiểm tra lại,
 // bỏ dòng không đúng và thêm khó khăn thật đã gặp (Firewall...).
-// Wi-Fi của trường không chặn broadcast nên không đưa vào bảng.
+// Mạng Wi-Fi nhóm dùng để thử (192.168.1.0/24) không chặn broadcast nên không đưa vào bảng.
 #figure(
   table(
     columns: (1fr, 1.2fr, 1.4fr),

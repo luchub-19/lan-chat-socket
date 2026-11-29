@@ -25,12 +25,12 @@ Ngoài yêu cầu của đề, nhóm làm thêm giao diện toàn màn hình nhi
     [Thành phần], [Chi tiết],
     [Ngôn ngữ], [Python 3.10+; dùng thư viện chuẩn `socket`, `threading` @python-socket @python-threading],
     [Thư viện ngoài], [`prompt_toolkit` (giao diện terminal) @prompt-toolkit, `psutil` (liệt kê card mạng)],
-    [Hệ điều hành], [#todo[Windows/Linux của từng máy thử nghiệm]],
-    [Mạng thử nghiệm], [Wi-Fi của trường (không chặn broadcast); #todo[số máy]],
+    [Hệ điều hành], [Khánh: Arch Linux; Tuấn: Linux (KDE, chạy trong distrobox); Vũ: Windows],
+    [Mạng thử nghiệm], [Một mạng Wi-Fi qua router thông thường (`192.168.1.0/24`, không chặn broadcast); 3 máy],
     [Công cụ], [Wireshark, `nc` (netcat), Git/GitHub],
   ),
   caption: [Môi trường và công cụ sử dụng],
 ) <tab-moi-truong>
 
 == Cấu trúc báo cáo
-Mục 2 trình bày kiến trúc chương trình và các module. Mục 3 mô tả mô hình thread và cách đồng bộ dữ liệu dùng chung. Mục 4 đặc tả giao thức UDP và TCP. Mục 5 trình bày các chức năng, giao diện và cách xử lý lỗi. Mục 6 là kiểm thử và ảnh Wireshark. Mục 7 tổng hợp khó khăn và cách giải quyết; Mục 8 kết luận. Phụ lục hướng dẫn cài đặt, đối chiếu tiêu chí chấm điểm và liệt kê từ viết tắt.
+Mục 2 trình bày kiến trúc chương trình và các module. Mục 3 mô tả mô hình thread và cách đồng bộ dữ liệu dùng chung. Mục 4 đặc tả giao thức UDP và TCP. Mục 5 trình bày các chức năng, giao diện và cách xử lý lỗi. Mục 6 là kiểm thử và ảnh Wireshark. Mục 7 tổng hợp khó khăn và cách giải quyết; Mục 8 kết luận. Phụ lục hướng dẫn cài đặt, đối chiếu tiêu chí chấm điểm, liệt kê từ viết tắt và phân tích chi tiết file bắt gói.

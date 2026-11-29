@@ -11,7 +11,7 @@ Mỗi giao thức vận chuyển được dùng cho đúng việc nó làm tốt
 - *TCP* cho chat và gửi file. Tin nhắn và nội dung file không được mất hay đảo thứ tự, điều mà TCP bảo đảm.
 
 #figure(
-  image("../images/architecture.png", width: 85%),
+  image("../images/architecture.png", width: 100%),
   caption: [Kiến trúc một peer: phần UDP (tìm nhau) và phần TCP (chat, file) gặp nhau ở dữ liệu dùng chung],
 ) <fig-kien-truc>
 

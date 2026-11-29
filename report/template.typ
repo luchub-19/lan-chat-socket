@@ -76,6 +76,7 @@
     align: left + horizon,
   )
   show table.cell.where(y: 0): strong
+  show table: set par(justify: false)
 
   // ---- Mục lục ----
   show outline.entry.where(level: 1): set text(weight: "bold")
