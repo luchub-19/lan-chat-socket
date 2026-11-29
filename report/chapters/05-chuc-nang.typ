@@ -11,6 +11,7 @@ Cột *Online peers* bên trái luôn hiện người đang online kèm trạng 
 ) <fig-online>
 
 #figure(
+  placement: auto,
   image("../images/ui-away.png", width: 100%),
   caption: [Bản `vu` gõ `/status away`: bản `tuan` hiện ngay trạng thái away],
 ) <fig-away>
@@ -18,11 +19,13 @@ Cột *Online peers* bên trái luôn hiện người đang online kèm trạng 
 Người dùng mở chat bằng `/chat <tên|số>` hoặc chọn trong cột bên trái. Chương trình giữ nhiều kết nối cùng lúc; tin từ người không đang mở được lưu lại, số tin chưa đọc hiện cạnh tên người đó (@fig-chat) và về 0 khi chuyển sang. `/send <file>` gửi file cho người đang chat; thanh tiến độ ở đáy khung chat cập nhật phần trăm ở cả hai phía (@fig-ui), file nhận được lưu trong `downloads/`.
 
 #figure(
+  placement: auto,
   image("../images/ui-chat-unread.png", width: 85%),
   caption: [Tuấn đang chat với Khánh thì Vũ nhắn tới: 4 tin chưa đọc],
 ) <fig-chat>
 
 #figure(
+  placement: auto,
   image("../images/ui-typing.png", width: 100%),
   caption: [Ô nhập đang gõ dở; đáy khung chat là thanh tiến độ gửi file],
 ) <fig-ui>

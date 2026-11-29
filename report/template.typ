@@ -87,7 +87,8 @@
 
   // ---- Mục lục ----
   show outline.entry.where(level: 1): set text(weight: "bold")
-  show outline.entry.where(level: 1): set block(above: 1em)
+  show outline.entry.where(level: 1): set block(above: 0.6em)
+  show outline.entry: set block(below: 0.3em)
 
   // ---- Trang ----
   set page(

@@ -24,6 +24,7 @@ Kịch bản 1–2 được kiểm trên ba máy thật cùng một mạng Wi-Fi
 Nhóm bắt gói bằng Wireshark trên máy Tuấn (`192.168.1.18`) ngày 28/11/2026, khi ba máy cùng chạy chương trình trong mạng Wi-Fi `192.168.1.0/24`; file bắt gói nằm trong `report/captures/`. Với bộ lọc `udp.port == 9999` (@fig-ws-udp), mỗi gói `HELLO` đi từ IP của máy gửi tới `192.168.1.255`, địa chỉ broadcast của mạng `/24`, cổng đích 9999. Wireshark không biết giao thức của nhóm nên hiện payload là `Data`, nhưng phần byte cho thấy đúng chuỗi `HELLO|tuan|5000|online`. Các gói của cùng một máy cách nhau khoảng 3 giây.
 
 #figure(
+  placement: auto,
   image("../images/ws-udp.jpg", width: 95%),
   caption: [Gói chào UDP broadcast trong Wireshark],
 ) <fig-ws-udp>
@@ -32,6 +33,7 @@ Nhóm bắt gói bằng Wireshark trên máy Tuấn (`192.168.1.18`) ngày 28/11
 Với bộ lọc `tcp.port == 5000` (@fig-ws-tcp), kết nối chat từ Vũ (cổng tạm 62862) tới cổng 5000 của Tuấn mở đầu bằng ba gói `SYN`, `SYN, ACK`, `ACK`, mất khoảng 3 ms. Ba gói này không mang dữ liệu và do hệ điều hành tự gửi khi Vũ gọi `connect()`. Gói có dữ liệu đầu tiên là frame `HI|vu|5000|chat\n` dài 16 byte; Tuấn trả `Ack = 17`, nghĩa là đã nhận đủ 16 byte và chờ byte thứ 17.
 
 #figure(
+  placement: auto,
   image("../images/ws-tcp.jpg", width: 95%),
   caption: [Bắt tay 3 bước rồi trao đổi frame `HI`],
 ) <fig-ws-tcp>

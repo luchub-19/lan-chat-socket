@@ -30,7 +30,7 @@
 
 // ================= Phần đầu (đánh số i, ii, iii...) =================
 
-#heading(numbering: none)[Thông tin nhóm và phân công]
+#heading(numbering: none, outlined: false)[Thông tin nhóm và phân công]
 
 #align(center)[*Bảng A.* Thành viên, phân công và tỷ lệ đóng góp (có chữ ký xác nhận)]
 #table(
@@ -44,18 +44,16 @@
     .flatten(),
 )
 
-#v(1em)
-#align(center)[*Bảng B.* Thông tin nộp kèm]
-#grid(
-  columns: (auto, 1fr),
-  column-gutter: 1.5em,
-  row-gutter: 0.8em,
-  [*Mã nguồn*], [#link("https://github.com/luchub-19/lan-chat-socket")],
-  [*Chạy thử*], [Xem `README.md` và @pl-cai-dat],
-)
+#v(0.4em)
+#par(first-line-indent: 0pt)[*Mã nguồn:* #link("https://github.com/luchub-19/lan-chat-socket") #h(1fr) *Chạy thử:* xem `README.md` và @pl-cai-dat]
 
-#pagebreak()
-#outline(title: "Mục lục", depth: 2)
+#v(0.8em)
+#[
+  // Mục lục cỡ 11pt, dòng sát hơn để vừa chung trang với bảng phân công.
+  #set text(size: 11pt)
+  #set par(leading: 0.45em)
+  #outline(title: "Mục lục", depth: 2)
+]
 
 // ================= Nội dung chính (đánh số 1, 2, 3...) =================
 // Đề yêu cầu 5–10 trang: kiến trúc, mô hình thread, định dạng giao thức,

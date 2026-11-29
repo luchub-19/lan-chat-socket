@@ -2,7 +2,7 @@
 
 // Sơ đồ tuần tự vẽ tay: hai đường đời A, B; mỗi bước là một mũi tên.
 // os: true = gói do hệ điều hành tự gửi (vẽ xám); note-a/note-b = chú thích hai bên.
-#let seq-diagram(steps, w: 15cm, xa: 3.6cm, xb: 11.4cm, row: 0.9cm) = {
+#let seq-diagram(steps, w: 15cm, xa: 3.6cm, xb: 11.4cm, row: 0.72cm) = {
   set par(justify: false, leading: 0.35em)
   show raw: set text(size: 8pt)
   let head = 0.75cm
