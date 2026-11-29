@@ -23,35 +23,31 @@ Người dùng mở chat bằng `/chat <tên|số>` hoặc chọn trong cột b�
 
 #figure(
   placement: auto,
-  image("../images/ui-chat-unread.png", width: 80%),
+  image("../images/ui-chat-unread.png", width: 55%),
   caption: [Tuấn đang chat với Khánh thì Vũ nhắn tới: hiện thông báo và 4 tin chưa đọc],
 ) <fig-chat>
 
 == Gửi file
-`/send <đường dẫn>` gửi file cho người đang chat. Thanh tiến độ ở đáy khung chat cập nhật phần trăm ở cả hai phía; người dùng vẫn chat bình thường trong lúc file đang gửi vì việc gửi chạy trên thread và kết nối riêng. File nhận được lưu trong thư mục `downloads/`.
+`/send <đường dẫn>` gửi file cho người đang chat. Thanh tiến độ ở đáy khung chat cập nhật phần trăm ở cả hai phía; người dùng vẫn chat bình thường trong lúc file đang gửi vì việc gửi chạy trên thread và kết nối riêng. File nhận được lưu trong thư mục `downloads/` (@fig-file).
 
-#figure(
-  placement: auto,
-  image("../images/ui-file.png", width: 70%),
-  caption: [Bảng file đã truyền (F7) và thanh tiến độ ở đáy khung chat; chat vẫn tiếp tục sau khi nhận file],
-) <fig-file>
+== Gõ không bị vỡ khi có tin đến <sec-go>
+Đề yêu cầu dòng cuối màn hình luôn là dòng nhập; khi tin đến lúc đang gõ dở thì tin phải hiện phía trên và phần đã gõ được giữ nguyên. Nhóm chọn phương án (a) của đề là dùng `prompt_toolkit`, nhưng dựng giao diện toàn màn hình thay vì chỉ dùng `patch_stdout()`: ô nhập là một vùng cố định ở đáy, khung chat là một vùng riêng phía trên. Thread mạng không ghi thẳng ra terminal mà đưa sự kiện vào `ChatModel` (có khóa); vòng lặp sự kiện của `prompt_toolkit` vẽ lại khung chat, còn nội dung ô nhập không bị đụng tới (@fig-ui). Khi đầu vào/đầu ra không phải terminal (ví dụ lúc chạy test tự động), chương trình tự chuyển về chế độ in từng dòng.
 
-== Gõ không bị vỡ khi có tin đến
-Đề yêu cầu dòng cuối màn hình luôn là dòng nhập; khi tin đến lúc đang gõ dở thì tin phải hiện phía trên và phần đã gõ được giữ nguyên. Nhóm dùng `prompt_toolkit` để dựng giao diện toàn màn hình: ô nhập là một vùng cố định ở đáy, khung chat là một vùng riêng phía trên. Thread mạng không ghi thẳng ra terminal mà đưa sự kiện vào `ChatModel` (có khóa); vòng lặp sự kiện của `prompt_toolkit` vẽ lại khung chat, còn nội dung ô nhập không bị đụng tới. Khi đầu vào/đầu ra không phải terminal (ví dụ lúc chạy test tự động), chương trình tự chuyển về chế độ in từng dòng.
-
-#figure(
-  placement: auto,
-  image("../images/ui-typing.png", width: 70%),
-  caption: [Giao diện chương trình: thanh tab và trạng thái, cột peer, khung chat, ô nhập đang gõ dở],
-) <fig-ui>
+#place(auto, float: true, clearance: 1em, grid(
+  columns: (1fr, 1fr),
+  column-gutter: 1em,
+  [#figure(
+    image("../images/ui-file.png", width: 100%),
+    caption: [Bảng file đã truyền (F7) và thanh tiến độ ở đáy khung chat],
+  ) <fig-file>],
+  [#figure(
+    image("../images/ui-typing.png", width: 100%),
+    caption: [Thanh tab, cột peer, khung chat và ô nhập đang gõ dở],
+  ) <fig-ui>],
+))
 
 == Tính năng mở rộng <sec-mo-rong>
-Ngoài yêu cầu của đề, nhóm bổ sung một số tính năng; các tính năng này không thay đổi giao thức ở @tab-frame:
-
-- *Giao diện nhiều tab* (F1–F4): Chat, History, Settings, Downloads; thanh trạng thái hiện cổng, tình trạng Firewall và độ trễ tới người đang chat.
-- *Multi-Peer* (`/multi`): gửi một câu cho nhiều người. Ở tầng mạng đây vẫn là các frame `MSG` riêng trên từng kết nối 1-1, không có khái niệm nhóm.
-- *Lịch sử và danh sách file lưu cục bộ* trong `.chat_data/`, khôi phục lại khi mở chương trình lần sau (`/history`, `/downloads`).
-- *Trang cài đặt* (`/setting`): giao diện sáng/tối, âm báo, thư mục nhận file, chu kỳ phát gói chào.
+Ngoài yêu cầu của đề, nhóm làm thêm giao diện nhiều tab (Chat, History, Settings, Downloads), lệnh `/multi` gửi một câu cho nhiều người, lưu lịch sử chat và danh sách file vào `.chat_data/` để mở lại lần sau, và trang cài đặt (`/setting`). Các tính năng này không thay đổi giao thức ở @tab-frame: `/multi` vẫn gửi từng frame `MSG` riêng trên từng kết nối 1-1.
 
 == Xử lý lỗi
 Mỗi vòng lặp của thread mạng đều được bọc trong `try/except`, nên lỗi của một kết nối chỉ kết thúc thread của kết nối đó và được báo ra màn hình, không làm cả chương trình dừng.

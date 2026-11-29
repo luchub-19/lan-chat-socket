@@ -7,8 +7,8 @@ Chương trình không có máy chủ trung tâm: mỗi peer vừa là *server*,
 
 Mỗi giao thức vận chuyển được dùng cho đúng việc nó làm tốt:
 
-- *UDP* cho tìm nhau và trạng thái. Gói chào được phát định kỳ nên mất một gói cũng không sao, 3 giây sau có gói mới. UDP không cần thiết lập kết nối và gửi được broadcast tới mọi máy trong mạng con.
-- *TCP* cho chat và gửi file. Tin nhắn và nội dung file không được mất hay đảo thứ tự, điều mà TCP bảo đảm.
+- *UDP* cho tìm nhau và trạng thái. Gói chào được phát định kỳ nên mất một gói cũng không sao, 3 giây sau có gói mới. UDP không cần thiết lập kết nối và gửi được broadcast tới mọi máy trong mạng con @rfc768.
+- *TCP* cho chat và gửi file. Tin nhắn và nội dung file không được mất hay đảo thứ tự, điều mà TCP bảo đảm @rfc9293 @kurose.
 
 #figure(
   image("../images/architecture.png", width: 100%),
@@ -22,20 +22,17 @@ Mã nguồn chia theo nguyên tắc: tầng mạng không biết gì về cách 
   table(
     columns: (auto, 1fr, auto),
     [Module], [Nhiệm vụ], [Phụ trách],
-    [`lanchat.py`], [Điểm vào: đọc `--name`, `--port`, khởi động các thành phần, dọn dẹp khi thoát], [Vũ],
-    [`config.py`], [Hằng số dùng chung: cổng, chu kỳ, timeout, kích thước khối], [Khánh],
-    [`protocol.py`], [Tạo và phân tích các gói `HELLO`, `BYEUDP`, `HI`, `MSG`, `FILE`, `BYE`], [Khánh],
+    [`lanchat.py`], [Điểm vào: đọc tham số, khởi động các thành phần, dọn dẹp khi thoát], [Vũ],
+    [`config.py`, `protocol.py`], [Hằng số dùng chung; tạo và phân tích các gói `HELLO`, `BYEUDP`, `HI`, `MSG`, `FILE`, `BYE`], [Khánh],
     [`framing.py`], [Gửi frame; đọc header (`recv_line`) và đọc đủ N byte (`recv_exact`)], [Khánh],
     [`chat.py`], [Thread acceptor, bắt tay `HI`, vòng nhận tin, nhiều kết nối, chưa đọc], [Khánh],
+    [`state.py`], [Dữ liệu dùng chung giữa các thread và khóa `state.lock`], [Khánh],
     [`discovery.py`], [Phát và nghe gói chào UDP, danh sách online, xóa peer quá hạn], [Tuấn],
     [`filetransfer.py`], [Gửi/nhận file trên kết nối TCP riêng, tiến độ, file `.part`], [Tuấn],
-    [`state.py`], [Dữ liệu dùng chung giữa các thread và khóa `state.lock`], [Khánh],
-    [`UI/`], [Giao diện `prompt_toolkit`, bộ phân tích lệnh, `/help`], [Vũ],
-    [`storage.py`, `settings.py`], [Lưu lịch sử chat, danh sách file, cấu hình vào `.chat_data/`], [Vũ],
+    [`UI/`, `storage.py`, `settings.py`], [Giao diện `prompt_toolkit`, bộ phân tích lệnh; lưu lịch sử, danh sách file và cấu hình vào `.chat_data/`], [Vũ],
   ),
   caption: [Các module chính trong thư mục `src/`],
 ) <tab-module>
-// TODO: cả nhóm kiểm tra lại cột "Phụ trách" cho đúng người đã viết.
 
 == Dữ liệu dùng chung
 Các thread chia sẻ một số cấu trúc dữ liệu đặt trong `state.py`, đều được bảo vệ bởi một khóa chung `state.lock`:

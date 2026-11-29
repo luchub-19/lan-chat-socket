@@ -1,6 +1,6 @@
 #import "../template.typ": todo, placeholder
 
-= Hướng dẫn cài đặt và chạy
+= Hướng dẫn cài đặt và chạy <pl-cai-dat>
 
 Yêu cầu Python 3.10 trở lên. Cài thư viện rồi chạy (trên Windows có thể dùng `py` thay cho `python`):
 
@@ -17,7 +17,7 @@ Lưu ý khi chạy trên nhiều máy:
 - Trên Windows, lần chạy đầu cần cho phép Python qua Windows Firewall, nếu không sẽ không nhận được gói UDP.
 - Kiểm thử tự động: `python tests/e2e_network.py` và `python tests/e2e_multi.py`.
 
-= Đối chiếu yêu cầu đề bài
+= Đối chiếu yêu cầu đề bài <pl-rubric>
 
 #figure(
   table(
@@ -30,32 +30,17 @@ Lưu ý khi chạy trên nhiều máy:
     [Thiết kế giao thức và framing], [10], [@tab-frame],
     [Xử lý lỗi và ổn định], [10], [@tab-loi],
     [Báo cáo], [10], [@fig-kien-truc, @tab-thread, @tab-frame, @fig-ws-udp, @fig-ws-tcp, @tab-kho-khan],
-    [Demo và chất lượng mã], [5], [Phụ lục A; thư mục `tests/`],
+    [Demo và chất lượng mã], [5], [@pl-cai-dat; thư mục `tests/`],
   ),
   caption: [Đối chiếu tiêu chí chấm điểm với nội dung báo cáo],
 ) <tab-rubric>
 
-= Danh mục từ viết tắt
-
-#figure(
-  table(
-    columns: (auto, 1fr),
-    [Viết tắt], [Ý nghĩa],
-    [LAN], [Local Area Network],
-    [P2P], [Peer-to-Peer],
-    [TCP], [Transmission Control Protocol],
-    [UDP], [User Datagram Protocol],
-    [UTF-8], [Unicode Transformation Format – 8-bit],
-  ),
-  caption: [Danh mục từ viết tắt],
-) <tab-viet-tat>
-
-= Phân tích chi tiết file bắt gói
+= Phân tích chi tiết file bắt gói <pl-pcap>
 
 Phụ lục này bổ sung cho Mục 6: liệt kê từng gói và giải thích các hiện tượng quan sát được trong hai file bắt gói.
 
 == Dữ liệu bắt gói
-Nhóm bắt gói bằng Wireshark trên máy của Tuấn (`192.168.1.18`, card `wlan0`) ngày 28/11/2026, khi ba máy cùng chạy chương trình trong một mạng Wi-Fi `192.168.1.0/24` (@tab-ws-may). Hai file bắt gói nộp kèm trong thư mục `report/captures/`:
+Nhóm bắt gói bằng Wireshark trên máy của Tuấn (`192.168.1.18`, card `wlan0`) ngày 28/11/2026, khi ba máy cùng chạy chương trình trong một mạng Wi-Fi `192.168.1.0/24` (@tab-ws-may). Hai file bắt gói nằm trong thư mục `report/captures/` của repo:
 
 - `shark.pcapng` (45,9 giây, 671 gói): ba máy phát `HELLO`, hai kết nối chat được mở và trao đổi tin nhắn.
 - `goodbye.pcapng` (10,5 giây, 112 gói): Vũ gõ `/leave` để rời cuộc chat với Tuấn.
@@ -66,7 +51,7 @@ Nhóm bắt gói bằng Wireshark trên máy của Tuấn (`192.168.1.18`, card 
     [Địa chỉ IP], [Tên trong chương trình], [Ghi chú],
     [`192.168.1.18`], [`tuan`], [Máy bắt gói],
     [`192.168.1.16`], [`vu`], [TTL = 128, tức máy Windows],
-    [`192.168.1.7`], [`khanh`], [TTL = 64 (Linux hoặc macOS)],
+    [`192.168.1.7`], [`khanh`], [TTL = 64, máy Linux (Arch)],
   ),
   caption: [Các máy xuất hiện trong file bắt gói],
 ) <tab-ws-may>
@@ -93,11 +78,11 @@ Cổng nguồn của gói `HELLO` (@fig-ws-udp) là cổng tạm do hệ điều
 
 Ba điều đọc được từ các gói này:
 
-- *Kích thước gói khớp với giao thức.* Gói 19 dài 64 byte = 14 byte Ethernet + 20 byte IP + 8 byte UDP + 22 byte payload, đúng bằng độ dài chuỗi `HELLO|tuan|5000|online`. Không có byte nào thừa: gói UDP không cần ký tự kết thúc vì mỗi gói đã là một tin trọn vẹn.
-- *Chu kỳ 3 giây.* Máy Tuấn gửi 15 gói, các gói cách nhau 3,00 giây. Máy Vũ (Windows) cách nhau 3,07–3,28 giây, vì bộ hẹn giờ của Windows kém chính xác hơn. Cả ba máy đều nằm rất xa ngưỡng offline 10 giây.
-- *`BYEUDP` hoạt động.* Gói 9 là `BYEUDP|Khánh|5000`: Khánh thoát bản chạy cũ bằng `/quit`. Khoảng 3,4 giây sau, bản chạy mới của Khánh (tên `khanh`) bắt đầu gửi `HELLO` từ một cổng nguồn khác (44528 thay vì 47410), chứng tỏ đó là một socket mới.
+- Kích thước gói khớp với giao thức: gói 19 dài 64 byte = 14 byte Ethernet + 20 byte IP + 8 byte UDP + 22 byte payload, đúng bằng độ dài chuỗi `HELLO|tuan|5000|online`. Không có byte nào thừa: gói UDP không cần ký tự kết thúc vì mỗi gói đã là một tin trọn vẹn.
+- Chu kỳ 3 giây: máy Tuấn gửi 15 gói, các gói cách nhau 3,00 giây. Máy Vũ (Windows) cách nhau 3,07–3,28 giây, vì bộ hẹn giờ của Windows kém chính xác hơn. Cả ba máy đều nằm rất xa ngưỡng offline 10 giây.
+- `BYEUDP` hoạt động: gói 9 là `BYEUDP|Khánh|5000`: Khánh thoát bản chạy cũ bằng `/quit`. Khoảng 3,4 giây sau, bản chạy mới của Khánh (tên `khanh`) bắt đầu gửi `HELLO` từ một cổng nguồn khác (44528 thay vì 47410), chứng tỏ đó là một socket mới.
 
-*UDP có thể mất gói.* Giữa gói `HELLO` lúc 21,8 giây và gói kế tiếp lúc 30,8 giây của máy Khánh có khoảng trống 9,0 giây: máy bắt gói đã không nhận được hai gói broadcast. Trên Wi-Fi, gói broadcast không được bên nhận xác nhận và không được gửi lại, nên mất là mất hẳn. Khoảng trống 9 giây vẫn nhỏ hơn ngưỡng 10 giây, nên Khánh không bị báo offline nhầm. Đây là lý do nhóm chọn ngưỡng khoảng ba chu kỳ: mất một hai gói liên tiếp vẫn chưa bị coi là rời mạng.
+UDP có thể mất gói. Giữa gói `HELLO` lúc 21,8 giây và gói kế tiếp lúc 30,8 giây của máy Khánh có khoảng trống 9,0 giây: máy bắt gói đã không nhận được hai gói broadcast. Trên Wi-Fi, gói broadcast không được bên nhận xác nhận và không được gửi lại, nên mất là mất hẳn. Khoảng trống 9 giây vẫn nhỏ hơn ngưỡng 10 giây, nên Khánh không bị báo offline nhầm. Đây là lý do nhóm chọn ngưỡng khoảng ba chu kỳ: mất một hai gói liên tiếp vẫn chưa bị coi là rời mạng.
 
 == Bắt tay 3 bước và frame TCP
 Trong `shark.pcapng` có hai kết nối tới cổng 5000 của máy Tuấn: Vũ gọi từ cổng tạm 62862 (lúc 1,435 giây) và Khánh gọi từ cổng tạm 60480 (lúc 11,167 giây). @tab-ws-tcp là kết nối của Vũ. Các số `Seq`/`Ack` là số tương đối do Wireshark tính, bắt đầu từ 0.
@@ -120,16 +105,16 @@ Trong `shark.pcapng` có hai kết nối tới cổng 5000 của máy Tuấn: V�
 
 Đọc bảng theo thứ tự:
 
-+ *Gói 20–24 là bắt tay 3 bước.* Vũ gửi `SYN`, Tuấn trả `SYN, ACK`, Vũ gửi `ACK`. Ba gói này không có dữ liệu. Chúng do hệ điều hành tự gửi khi chương trình gọi `connect()` (bên Vũ) và trước khi `accept()` của Tuấn trả về; mã nguồn của nhóm không tự gửi gói nào trong số này. Cả ba gói mất khoảng 3 ms.
-+ *Gói 25 và 27 là frame `HI` của hai bên.* Đây là dữ liệu đầu tiên của chương trình trên kết nối. Bên gọi gửi `HI` trước, bên nhận trả lời bằng `HI` của mình, và `purpose = chat` cho biết đây là kết nối chat chứ không phải kết nối gửi file.
-+ *`Ack` = số byte đã nhận + 1.* Sau `HI|vu|5000|chat\n` dài 16 byte, Tuấn trả `Ack = 17` (gói 26), nghĩa là "đã nhận đủ tới byte 16, hãy gửi tiếp byte 17". Tương tự, `HI` của Tuấn dài 18 byte nên Vũ trả `Ack = 19`.
++ Gói 20–24 là bắt tay 3 bước: Vũ gửi `SYN`, Tuấn trả `SYN, ACK`, Vũ gửi `ACK`. Ba gói này không có dữ liệu. Chúng do hệ điều hành tự gửi khi chương trình gọi `connect()` (bên Vũ) và trước khi `accept()` của Tuấn trả về; mã nguồn của nhóm không tự gửi gói nào trong số này. Cả ba gói mất khoảng 3 ms.
++ Gói 25 và 27 là frame `HI` của hai bên, cũng là dữ liệu đầu tiên của chương trình trên kết nối. Bên gọi gửi `HI` trước, bên nhận trả lời bằng `HI` của mình, và `purpose = chat` cho biết đây là kết nối chat chứ không phải kết nối gửi file.
++ `Ack` bằng số byte đã nhận cộng 1. Sau `HI|vu|5000|chat\n` dài 16 byte, Tuấn trả `Ack = 17` (gói 26), nghĩa là "đã nhận đủ tới byte 16, hãy gửi tiếp byte 17". Tương tự, `HI` của Tuấn dài 18 byte nên Vũ trả `Ack = 19`.
 
 Khi có tin nhắn, mỗi dòng chat là một frame `MSG`. Ví dụ gói 283 chứa `MSG|23\nhi ong, ong an com chua`: header `MSG|23\n` dài 7 byte, payload dài 23 byte, tổng cộng 30 byte, nên `Seq` của Vũ tăng từ 17 lên 47 và Tuấn trả `Ack = 47` (gói 284). Độ dài trong header khớp đúng số byte payload mà Wireshark đếm được.
 
 == Gửi lại gói trên TCP
 Trên kết nối giữa Tuấn và Khánh, một số tin xuất hiện hai lần. Gói 339 và 340 cùng chứa `MSG|5\nhello`, cùng `Seq = 19`, cách nhau 202 ms; Wireshark đánh dấu gói 340 là _retransmission_ (gửi lại). Cặp 567–568 cũng vậy. Nguyên nhân: Tuấn chờ khoảng 200 ms (thời gian chờ tối thiểu của Linux) mà chưa thấy `ACK` qua Wi-Fi, nên TCP tự gửi lại. Gói `ACK` thứ hai của Khánh (342) mang tùy chọn D-SACK, báo rằng bản đầu đã tới nơi, tức là lần gửi lại này thừa.
 
-Điều quan trọng là chương trình không bị ảnh hưởng: TCP bên nhận thấy hai đoạn trùng `Seq` thì bỏ bớt một, nên `recv()` chỉ trả `hello` một lần và màn hình chat không hiện tin trùng. Đây là khác biệt cơ bản với UDP ở phần trên: UDP mất gói `HELLO` thì mất luôn, còn TCP tự gửi lại và tự loại bản trùng mà ứng dụng không cần làm gì.
+Chương trình không bị ảnh hưởng: TCP bên nhận thấy hai đoạn trùng `Seq` thì bỏ bớt một, nên `recv()` chỉ trả `hello` một lần và màn hình chat không hiện tin trùng. Đây là khác biệt cơ bản với UDP ở phần trên: UDP mất gói `HELLO` thì mất luôn, còn TCP tự gửi lại và tự loại bản trùng mà ứng dụng không cần làm gì.
 
 == Đóng kết nối
 Trong `goodbye.pcapng`, Vũ gõ `/leave` (@fig-ws-bye, @tab-ws-bye).
@@ -151,4 +136,4 @@ Trong `goodbye.pcapng`, Vũ gõ `/leave` (@fig-ws-bye, @tab-ws-bye).
   caption: [Rời cuộc chat bằng `/leave`],
 ) <tab-ws-bye>
 
-Frame `BYE` tới nơi trước. Thread nhận tin của Tuấn đọc được `BYE` thì thoát vòng lặp một cách bình thường (`_message_loop` trong `src/chat.py`), không hiện cảnh báo "disconnected" như khi mất kết nối thật. Ngay sau đó (cách 0,1 µs) máy Vũ gửi `RST` thay vì `FIN` như cách đóng thông thường. Chương trình chỉ gọi `close()` lên socket, trong khi thread nhận tin của Vũ vẫn đang chờ trong `recv()`; trên Windows, đóng socket trong tình huống này có thể khiến hệ điều hành hủy ngang kết nối bằng `RST`. Nhờ có frame `BYE` ở tầng ứng dụng, việc kết nối kết thúc bằng `RST` không làm mất thông tin: bên kia vẫn biết đây là rời đi có chủ ý.
+Frame `BYE` tới nơi trước. Thread nhận tin của Tuấn đọc được `BYE` thì thoát vòng lặp bình thường (`_message_loop` trong `src/chat.py`), không hiện cảnh báo "disconnected" như khi mất kết nối thật. Ngay sau đó (cách 0,1 µs) máy Vũ gửi `RST` thay vì `FIN` như cách đóng thông thường. Chương trình chỉ gọi `close()` lên socket, trong khi thread nhận tin của Vũ vẫn đang chờ trong `recv()`; trên Windows, đóng socket trong tình huống này có thể khiến hệ điều hành hủy ngang kết nối bằng `RST`. Nhờ có frame `BYE` ở tầng ứng dụng, việc kết nối kết thúc bằng `RST` không làm mất thông tin: bên kia vẫn biết đây là rời đi có chủ ý.

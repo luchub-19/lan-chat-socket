@@ -76,7 +76,10 @@
     align: left + horizon,
   )
   show table.cell.where(y: 0): strong
+  // Không cắt một dòng bảng sang hai trang (tránh nửa dòng lẻ loi sau hình nổi).
+  set table.cell(breakable: false)
   show table: set par(justify: false)
+  show table: set text(size: 11pt)
 
   // ---- Mục lục ----
   show outline.entry.where(level: 1): set text(weight: "bold")

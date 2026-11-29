@@ -51,7 +51,7 @@
   column-gutter: 1.5em,
   row-gutter: 0.8em,
   [*Mã nguồn*], [#link("https://github.com/luchub-19/lan-chat-socket")],
-  [*Chạy thử*], [Xem `README.md` và Phụ lục A],
+  [*Chạy thử*], [Xem `README.md` và @pl-cai-dat],
 )
 
 #pagebreak()

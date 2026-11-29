@@ -36,17 +36,17 @@ TCP là một dòng byte liên tục, không có ranh giới giữa các tin. B�
   caption: [Các loại frame TCP],
 ) <tab-frame>
 
-Một số quyết định thiết kế:
+Ba quyết định thiết kế đáng chú ý:
 
-- *Độ dài tính bằng byte, không phải ký tự.* Chuỗi `"Chào"` có 4 ký tự nhưng 5 byte UTF-8 (chữ `à` chiếm 2 byte); nếu tính theo ký tự, bên nhận đọc thiếu và các frame sau bị lệch. Bên gửi luôn mã hóa trước rồi mới lấy `len()`.
-- *Frame `HI` để biết ai đang gọi.* Khi `accept()` một kết nối, bên nhận chỉ biết IP và cổng *tạm* của bên gọi, không biết tên hay cổng lắng nghe. `HI` cho biết cả hai, đồng thời cho biết kết nối dùng để chat hay để gửi file.
-- *Tên file là trường cuối của header `FILE`*, nên bên nhận tách bằng `split("|", 2)`: tên file có chứa `|` vẫn không làm lệch các trường. Bên nhận chỉ lấy phần tên (bỏ mọi đường dẫn), nên gói `FILE` không thể ghi file ra ngoài thư mục nhận.
+- Độ dài tính bằng byte, không phải ký tự. Chuỗi `"Chào"` có 4 ký tự nhưng 5 byte UTF-8 (chữ `à` chiếm 2 byte); nếu tính theo ký tự, bên nhận đọc thiếu và các frame sau bị lệch. Bên gửi luôn mã hóa trước rồi mới lấy `len()`.
+- Frame `HI` cho biết ai đang gọi. Khi `accept()` một kết nối, bên nhận chỉ biết IP và cổng *tạm* của bên gọi, không biết tên hay cổng lắng nghe. `HI` cho biết cả hai, đồng thời cho biết kết nối dùng để chat hay để gửi file.
+- Tên file là trường cuối của header `FILE`, nên bên nhận tách bằng `split("|", 2)`: tên file có chứa `|` vẫn không làm lệch các trường. Bên nhận chỉ lấy phần tên (bỏ mọi đường dẫn), nên gói `FILE` không thể ghi file ra ngoài thư mục nhận.
 
 == Đọc đúng một frame
 Hai hàm trong `framing.py` đọc một frame:
 
-- `recv_line` đọc *từng byte* cho tới khi gặp `\n`. Đọc từng byte thì chậm, nhưng header rất ngắn, và cách này không bao giờ đọc lố sang phần payload phía sau.
-- `recv_exact` (@code-recv-exact) gọi `recv()` lặp lại cho tới khi đủ đúng `n` byte, vì một lần `recv(n)` có thể trả về ít hơn `n` byte. Nếu `recv()` trả về chuỗi rỗng thì bên kia đã đóng kết nối, hàm ném `ConnectionClosed` thay vì lặp mãi.
+- `recv_line` đọc từng byte cho tới khi gặp `\n`. Đọc từng byte thì chậm, nhưng header rất ngắn, và cách này không bao giờ đọc lố sang phần payload phía sau.
+- `recv_exact` (@code-recv-exact) gọi `recv()` lặp lại cho tới khi đủ đúng `n` byte, vì một lần `recv(n)` có thể trả về ít hơn `n` byte @beej. Nếu `recv()` trả về chuỗi rỗng thì bên kia đã đóng kết nối, hàm ném `ConnectionClosed` thay vì lặp mãi.
 
 #figure(
   ```python

@@ -64,7 +64,7 @@ Mọi thao tác đọc hoặc ghi các cấu trúc trong `state.py` đều nằm
 + *Đoạn giữ khóa phải ngắn:* chỉ sao chép hoặc sửa dữ liệu. Không gọi `send()`, `recv()` hay in ra màn hình khi đang giữ khóa, vì `send()` có thể chặn khi mạng chậm và làm mọi thread khác cần khóa bị treo theo.
 + *Ai xóa kết nối khỏi `connections` thì người đó đóng socket* (hàm `_remove`). Nhờ vậy một socket không bị đóng hai lần, và thread cũ không đóng nhầm kết nối mới hơn của cùng một peer.
 
-Màn hình là tài nguyên dùng chung thứ hai. Các thread không gọi `print()` trực tiếp mà gọi các hàm của `UI/ui.py` (`notice`, `chat_line`, `progress`...). Ở chế độ toàn màn hình, các hàm này ghi sự kiện vào một `ChatModel` có khóa riêng rồi yêu cầu vòng lặp sự kiện của `prompt_toolkit` vẽ lại, nên hai thread không bao giờ cùng ghi ra terminal.
+Màn hình là tài nguyên dùng chung thứ hai: các thread không gọi `print()` trực tiếp mà gọi hàm của `UI/ui.py`, nên hai thread không bao giờ cùng ghi ra terminal (@sec-go).
 
 == Vòng đời một kết nối chat
 #figure(
