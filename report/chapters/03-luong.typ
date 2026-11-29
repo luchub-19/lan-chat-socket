@@ -45,7 +45,7 @@ Các lệnh `input()`, `recvfrom()`, `accept()` và `recv()` đều *chặn*: th
   table(
     columns: (auto, auto, 1fr),
     [Thread], [Chờ sự kiện], [Nhiệm vụ],
-    [Main], [Bàn phím], [Chạy giao diện `prompt_toolkit`, đọc lệnh, gửi tin nhắn],
+    [Main], [Bàn phím], [Chạy giao diện `prompt_toolkit`, đọc lệnh; mỗi lệnh chạy trong một thread ngắn `ui-command`],
     [`_broadcaster`], [Hẹn giờ 3 s], [Phát gói `HELLO` tới địa chỉ broadcast của từng card mạng],
     [`_listen_loop`], [Gói UDP], [Nhận `HELLO`/`BYEUDP`, cập nhật `peers`, báo online/offline],
     [`_reaper`], [Hẹn giờ 1 s], [Xóa peer không có gói chào quá 10 s, báo offline],
@@ -56,7 +56,7 @@ Các lệnh `input()`, `recvfrom()`, `accept()` và `recv()` đều *chặn*: th
   caption: [Các thread của một peer],
 ) <tab-thread>
 
-Thread `_reaper` là thread thêm so với bảng mẫu của đề. Nhóm tách việc kiểm tra quá hạn ra khỏi `_listen_loop`, vì `_listen_loop` bị chặn ở `recvfrom()`: nếu mạng không còn gói nào đến thì nó không bao giờ có dịp kiểm tra. Bên khởi tạo cuộc chat (`/chat`) cũng chạy một thread nhận tin cho kết nối của mình, nên mỗi kết nối chat ở cả hai phía luôn có đúng một thread đọc.
+Thread `_reaper` là thread thêm so với bảng mẫu của đề. Nhóm tách việc kiểm tra quá hạn ra khỏi `_listen_loop`, vì `_listen_loop` bị chặn ở `recvfrom()`: nếu mạng không còn gói nào đến thì nó không bao giờ có dịp kiểm tra. Bên khởi tạo cuộc chat (`/chat`) cũng chạy một thread nhận tin cho kết nối của mình, nên mỗi kết nối chat ở cả hai phía luôn có đúng một thread đọc. Lệnh gõ vào chạy trong thread `ui-command` để `connect()` chờ tới 5 giây không làm đứng giao diện.
 
 == Đồng bộ dữ liệu
 Mọi thao tác đọc hoặc ghi các cấu trúc trong `state.py` đều nằm trong `with state.lock:`. Nếu không có khóa, ví dụ `_reaper` đang xóa một peer đúng lúc giao diện duyệt danh sách để vẽ, Python sẽ báo lỗi `dictionary changed size during iteration`. Nhóm giữ hai quy tắc:

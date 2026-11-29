@@ -35,4 +35,4 @@ Mã nguồn chia theo nguyên tắc: tầng mạng không biết gì về cách 
 ) <tab-module>
 
 == Dữ liệu dùng chung
-Các thread chia sẻ các cấu trúc trong `state.py`, đều được bảo vệ bởi một khóa chung `state.lock`: `peers` (người online, khóa `(ip, cổng TCP)`, kèm tên, trạng thái và `last_seen`), `connections` (các kết nối chat đang mở), `history` và `unread` (tin của các cuộc chat không mở và số tin chưa đọc), `current` (người đang chat trên màn hình) và `shutdown` (một `threading.Event` báo mọi vòng lặp dừng khi thoát).
+Các thread chia sẻ các cấu trúc trong `state.py`, đều được bảo vệ bởi một khóa chung `state.lock`: `peers` (người online, khóa `(ip, cổng TCP)`, kèm tên, trạng thái và `last_seen`), `connections` (các kết nối chat đang mở), `history` và `unread` (tin của các cuộc chat không mở và số tin chưa đọc), `current` (người đang chat trên màn hình), `multi` (những người nhận khi dùng `/multi`) và `shutdown` (một `threading.Event` báo mọi vòng lặp dừng khi thoát).

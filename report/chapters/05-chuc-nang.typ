@@ -13,7 +13,7 @@ Cột *Online peers* bên trái luôn hiện người đang online kèm trạng 
 #figure(
   placement: auto,
   image("../images/ui-away.png", width: 100%),
-  caption: [Bản `vu` gõ `/status away`: bản `tuan` hiện ngay trạng thái away],
+  caption: [Màn hình của Tuấn ngay sau khi Vũ gõ `/status away`: Vũ chuyển sang away ở cột bên trái và trong System Logs],
 ) <fig-away>
 
 Người dùng mở chat bằng `/chat <tên|số>` hoặc chọn trong cột bên trái. Chương trình giữ nhiều kết nối cùng lúc; tin từ người không đang mở được lưu lại, số tin chưa đọc hiện cạnh tên người đó (@fig-chat) và về 0 khi chuyển sang. `/send <file>` gửi file cho người đang chat; thanh tiến độ ở đáy khung chat cập nhật phần trăm ở cả hai phía (@fig-ui), file nhận được lưu trong `downloads/`.
@@ -31,7 +31,7 @@ Người dùng mở chat bằng `/chat <tên|số>` hoặc chọn trong cột b�
 ) <fig-ui>
 
 == Gõ không bị vỡ khi có tin đến <sec-go>
-Nhóm chọn phương án (a) của đề là dùng `prompt_toolkit`, nhưng dựng giao diện toàn màn hình thay vì chỉ dùng `patch_stdout()`: ô nhập là một vùng cố định ở đáy, khung chat là vùng riêng phía trên. Thread mạng không ghi thẳng ra terminal mà đưa sự kiện vào `ChatModel` (có khóa); vòng lặp sự kiện của `prompt_toolkit` chỉ vẽ lại khung chat, nên phần đang gõ dở được giữ nguyên (@fig-ui). Khi đầu vào/đầu ra không phải terminal (lúc chạy test tự động), chương trình tự chuyển về chế độ in từng dòng.
+Nhóm chọn phương án (a) của đề là dùng `prompt_toolkit`, nhưng dựng giao diện toàn màn hình thay cho `patch_stdout()` của bản đầu (lý do ở @tab-kho-khan): ô nhập là một vùng cố định ở đáy, khung chat là vùng riêng phía trên. Thread mạng không ghi thẳng ra terminal mà đưa sự kiện vào `ChatModel` (có khóa); vòng lặp sự kiện của `prompt_toolkit` chỉ vẽ lại khung chat, nên phần đang gõ dở được giữ nguyên (@fig-ui). Khi đầu vào/đầu ra không phải terminal (lúc chạy test tự động), chương trình tự chuyển về chế độ in từng dòng.
 
 == Xử lý lỗi
 Mỗi vòng lặp của thread mạng đều được bọc trong `try/except`, nên lỗi của một kết nối chỉ kết thúc thread của kết nối đó và được báo ra màn hình, không làm cả chương trình dừng.
@@ -43,7 +43,7 @@ Mỗi vòng lặp của thread mạng đều được bọc trong `try/except`, 
     [Peer gõ `/leave` hoặc `/quit` (gửi `BYE`)], [Báo "… đã rời cuộc chat", đóng kết nối, quay về màn hình chính],
     [Peer tắt ngang, mất mạng], [`recv()` trả về rỗng hoặc báo lỗi → báo "… đã ngắt kết nối", xóa kết nối, quay về màn hình chính],
     [`/chat` tới người vừa offline], [Kết nối bị từ chối hoặc quá 5 giây → báo lỗi, chương trình chạy tiếp],
-    [`/send` file không tồn tại], [Kiểm tra trước khi tạo thread → báo "File not found"],
+    [`/send` file không tồn tại], [Kiểm tra trước khi tạo thread → báo "Không tìm thấy file"],
     [Đứt kết nối khi đang nhận file], [Báo lỗi và xóa file `.part`],
     [Cổng TCP đã có chương trình khác dùng], [Báo lỗi và gợi ý chạy lại với `--port` khác],
     [Lệnh sai, thiếu tham số], [Hiện cách dùng đúng của lệnh],

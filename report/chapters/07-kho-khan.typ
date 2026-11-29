@@ -11,8 +11,8 @@
     [Tự tính địa chỉ broadcast từ IP và netmask, bỏ qua card mạng đang tắt],
 
     [Màu chữ hiện thành chuỗi `?[38;5;117m`],
-    [`patch_stdout()` mặc định đổi ký tự ESC thành `?`],
-    [`patch_stdout(raw=True)`; sau thay bằng giao diện toàn màn hình],
+    [Bản đầu dùng `patch_stdout()`, hàm này mặc định đổi ký tự ESC thành `?`],
+    [Tạm sửa bằng `raw=True`; bản cuối bỏ hẳn `patch_stdout()`, dựng giao diện toàn màn hình (@sec-go)],
 
     [System Logs không hiện log mới, PageUp không cuộn],
     [Khóa bộ nhớ đệm khung chat thiếu vị trí cuộn và chiều cao],
