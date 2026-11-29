@@ -5,33 +5,46 @@
 == Danh sách online và trạng thái
 Cột *Online peers* bên trái màn hình luôn hiện danh sách người đang online, gồm tên, trạng thái, địa chỉ và tin gần nhất; lệnh `/list` vẫn được giữ để in bảng như đề yêu cầu. Khi có người vào mạng, đổi trạng thái hoặc quá 10 giây không có gói chào, chương trình hiện thông báo tương ứng. Một máy có nhiều card mạng (ví dụ vừa Wi-Fi vừa card ảo) gửi gói chào trên mỗi card, nên có thể hiện ra dưới nhiều IP; chương trình gộp các bản ghi có cùng tên và cổng TCP thành một dòng.
 
-#figure(
-  placeholder[Ảnh: danh sách peer online trên 2+ máy, có một người ở trạng thái away],
-  caption: [Danh sách peer online và trạng thái],
-) <fig-online>
+#place(auto, float: true, clearance: 1em, grid(
+  columns: (1fr, 1fr),
+  column-gutter: 1em,
+  [#figure(
+    image("../images/ui-online.jpg", width: 100%),
+    caption: [Cột peer online và System Logs ghi các lần peer online, offline, rời mạng],
+  ) <fig-online>],
+  [#figure(
+    kind: image,
+    // TODO: thay dòng placeholder bằng image("../images/ui-away.png", width: 100%) khi có ảnh
+    placeholder(height: 6cm)[Ảnh: một máy gõ `/status away`, máy khác thấy trạng thái away],
+    caption: [Trạng thái `away` hiện ở máy khác],
+  ) <fig-away>],
+))
 
 == Chat với nhiều peer
-Người dùng mở chat bằng `/chat <tên|số>` hoặc chọn trong cột bên trái rồi nhấn Enter. Chương trình giữ đồng thời nhiều kết nối, mỗi người một lịch sử. Tin từ người không đang mở được lưu lại, kèm thông báo và số tin chưa đọc (ví dụ `[2]`). Khi chuyển sang người đó, các tin chưa đọc hiện ra và bộ đếm về 0. `/leave` đóng cuộc chat hiện tại.
+Người dùng mở chat bằng `/chat <tên|số>` hoặc chọn trong cột bên trái rồi nhấn Enter. Chương trình giữ đồng thời nhiều kết nối, mỗi người một lịch sử. Tin từ người không đang mở được lưu lại, kèm thông báo và số tin chưa đọc cạnh tên người đó (ví dụ `(4)` ở @fig-chat). Khi chuyển sang người đó, các tin chưa đọc hiện ra và bộ đếm về 0. `/leave` đóng cuộc chat hiện tại.
 
 #figure(
-  placeholder[Ảnh: đang chat với một người, có thông báo tin chưa đọc từ người khác],
-  caption: [Chat nhiều peer cùng lúc],
+  placement: auto,
+  image("../images/ui-chat-unread.png", width: 80%),
+  caption: [Tuấn đang chat với Khánh thì Vũ nhắn tới: hiện thông báo và 4 tin chưa đọc],
 ) <fig-chat>
 
 == Gửi file
 `/send <đường dẫn>` gửi file cho người đang chat. Thanh tiến độ ở đáy khung chat cập nhật phần trăm ở cả hai phía; người dùng vẫn chat bình thường trong lúc file đang gửi vì việc gửi chạy trên thread và kết nối riêng. File nhận được lưu trong thư mục `downloads/`.
 
 #figure(
-  placeholder[Ảnh: thanh tiến độ khi gửi file, đồng thời vẫn có tin nhắn mới],
-  caption: [Gửi file có hiển thị tiến độ],
+  placement: auto,
+  image("../images/ui-file.png", width: 70%),
+  caption: [Bảng file đã truyền (F7) và thanh tiến độ ở đáy khung chat; chat vẫn tiếp tục sau khi nhận file],
 ) <fig-file>
 
 == Gõ không bị vỡ khi có tin đến
 Đề yêu cầu dòng cuối màn hình luôn là dòng nhập; khi tin đến lúc đang gõ dở thì tin phải hiện phía trên và phần đã gõ được giữ nguyên. Nhóm dùng `prompt_toolkit` để dựng giao diện toàn màn hình: ô nhập là một vùng cố định ở đáy, khung chat là một vùng riêng phía trên. Thread mạng không ghi thẳng ra terminal mà đưa sự kiện vào `ChatModel` (có khóa); vòng lặp sự kiện của `prompt_toolkit` vẽ lại khung chat, còn nội dung ô nhập không bị đụng tới. Khi đầu vào/đầu ra không phải terminal (ví dụ lúc chạy test tự động), chương trình tự chuyển về chế độ in từng dòng.
 
 #figure(
-  placeholder[Ảnh: giao diện toàn màn hình: thanh tab, cột peer, khung chat, ô nhập đang gõ dở],
-  caption: [Giao diện chương trình],
+  placement: auto,
+  image("../images/ui-typing.png", width: 70%),
+  caption: [Giao diện chương trình: thanh tab và trạng thái, cột peer, khung chat, ô nhập đang gõ dở],
 ) <fig-ui>
 
 == Tính năng mở rộng <sec-mo-rong>

@@ -1,5 +1,42 @@
 #import "../template.typ": todo, placeholder
 
+// Sơ đồ tuần tự vẽ tay: hai đường đời A, B; mỗi bước là một mũi tên.
+// os: true = gói do hệ điều hành tự gửi (vẽ xám); note-a/note-b = chú thích hai bên.
+#let seq-diagram(steps, w: 15cm, xa: 3.6cm, xb: 11.4cm, row: 0.9cm) = {
+  set par(justify: false, leading: 0.35em)
+  show raw: set text(size: 8pt)
+  let head = 0.75cm
+  let y0 = head + 0.25cm
+  let h = y0 + steps.len() * row + 0.2cm
+  let dashed = (thickness: 0.6pt, dash: "dashed", paint: luma(110))
+  box(width: w, height: h, {
+    for (x, name) in ((xa, [Peer A (gọi)]), (xb, [Peer B (đang nghe)])) {
+      place(top + left, dx: x - 1.6cm,
+        box(width: 3.2cm, height: head, stroke: 0.6pt, radius: 3pt,
+          align(center + horizon, text(size: 9pt, weight: "bold", name))))
+      place(top + left, line(start: (x, head), end: (x, h), stroke: dashed))
+    }
+    for (i, s) in steps.enumerate() {
+      let y = y0 + i * row + row * 0.7
+      let col = if s.at("os", default: false) { luma(120) } else { black }
+      let (x0, x1) = if s.dir == "ab" { (xa, xb) } else { (xb, xa) }
+      let d = if s.dir == "ab" { -1 } else { 1 }
+      place(top + left, line(start: (x0, y), end: (x1 + d * 5pt, y), stroke: 0.8pt + col))
+      place(top + left, polygon(fill: col, (x1, y), (x1 + d * 6pt, y - 2.8pt), (x1 + d * 6pt, y + 2.8pt)))
+      place(top + left, dx: xa, dy: y - 0.4cm,
+        box(width: xb - xa, align(center, text(size: 8.5pt, fill: col, s.label))))
+      if "note-a" in s {
+        place(top + left, dx: 0pt, dy: y - 0.25cm,
+          box(width: xa - 0.25cm, align(right, text(size: 7.5pt, s.note-a))))
+      }
+      if "note-b" in s {
+        place(top + left, dx: xb + 0.25cm, dy: y - 0.25cm,
+          box(width: w - xb - 0.25cm, align(left, text(size: 7.5pt, s.note-b))))
+      }
+    }
+  })
+}
+
 = Mô hình thread
 
 Các lệnh `input()`, `recvfrom()`, `accept()` và `recv()` đều *chặn*: thread gọi chúng phải đứng chờ cho tới khi có dữ liệu. Một thread chỉ chờ được một thứ tại một thời điểm, nên mỗi việc phải chờ được giao cho một thread riêng. Tất cả thread nền đều là `daemon`, nên không giữ chương trình lại khi thoát.
@@ -31,8 +68,19 @@ Màn hình là tài nguyên dùng chung thứ hai. Các thread không gọi `pri
 
 == Vòng đời một kết nối chat
 #figure(
-  placeholder[Sơ đồ tuần tự: A `/chat` → kết nối TCP → `HI` ↔ `HI` → `MSG` ↔ `MSG` → `BYE`],
-  caption: [Vòng đời một kết nối chat giữa hai peer],
+  kind: image,
+  seq-diagram((
+    (dir: "ab", label: [`SYN`], os: true, note-a: [`/chat B`: `connect()`, chờ tối đa 5 s]),
+    (dir: "ba", label: [`SYN, ACK`], os: true),
+    (dir: "ab", label: [`ACK`], os: true, note-b: [`accept()`, tạo thread receiver]),
+    (dir: "ab", label: [`HI|A|5000|chat`], note-a: [tạo thread nhận tin]),
+    (dir: "ba", label: [`HI|B|5000|chat`], note-b: [lưu vào `connections`]),
+    (dir: "ab", label: [`MSG|<len>` + `len` byte], note-b: [hiện tin hoặc tăng `unread`]),
+    (dir: "ba", label: [`MSG|<len>` + `len` byte]),
+    (dir: "ab", label: [`BYE`], note-a: [`/leave`]),
+    (dir: "ab", label: [đóng socket (`FIN` hoặc `RST`)], os: true, note-b: [thoát vòng nhận, dọn kết nối]),
+  )),
+  caption: [Vòng đời một kết nối chat giữa hai peer (mũi tên xám do hệ điều hành gửi)],
 ) <fig-vong-doi>
 
 + A gõ `/chat B`. Nếu đã có kết nối với B (do B gọi tới trước) thì chỉ chuyển màn hình sang B và hiện các tin chưa đọc.

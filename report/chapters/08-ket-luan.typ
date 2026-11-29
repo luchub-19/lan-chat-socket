@@ -10,4 +10,6 @@ Nhóm đã hoàn thành chương trình chat ngang hàng đáp ứng các yêu c
 - Không xác thực danh tính: bất kỳ máy nào cũng gửi được gói `HELLO` mang tên người khác.
 - Chỉ tìm được nhau trong cùng mạng con, vì gói broadcast không đi qua router.
 - Không có xác nhận đã nhận tin ở tầng ứng dụng; tin gửi lúc kết nối vừa đứt có thể bị mất.
-#todo[thêm hạn chế nhóm tự thấy khi demo]
+- Ngưỡng offline 10 giây chỉ chịu được mất khoảng hai gói `HELLO` liên tiếp. Trên Wi-Fi yếu, một peer có thể bị báo offline rồi online lại dù chưa rời mạng.
+- Trên một số máy Linux, gói broadcast do chính máy gửi không quay về các bản chương trình khác trên cùng máy (gửi unicast hoặc tới `127.255.255.255` thì vẫn nhận được). Khi đó chạy nhiều bản trên một máy không thấy nhau, và `tests/e2e_network.py` thất bại ở bước tìm nhau; chạy trên nhiều máy thật thì không gặp.
+- Trong một số lần chạy thử, tin nhận được hiện và lưu hai lần (hai bản cách nhau khoảng 20 ms), dù Wireshark cho thấy bên gửi chỉ gửi một frame `MSG`. Lỗi nằm ở phía nhận hoặc hiển thị và chưa được sửa.

@@ -1,0 +1,104 @@
+   0.12s  
+   0.12s  ┌─ LAN CHAT · peer-to-peer ─────────────────────────────┐
+   0.12s  │ Vũ · TCP :5411 · UDP :9411
+   0.12s  │ /help xem lệnh · /reload quét lại · Ctrl+C để thoát
+   0.12s  └────────────────────────────────────────────────────────┘
+   0.12s  [*] Đang nghe TCP cổng 5411
+   0.12s  [*] Đang phát hiện diện UDP cổng 9411
+   0.12s  [*] Chu kỳ 3 giây, timeout 10 giây
+   3.00s  [*] Tuấn đã online
+   3.00s  [*] Khánh đã online
+   4.02s  [*] Đang chat với Tuấn
+   6.52s  11:09 [Bạn] Chào Tuấn, thử tiếng Việt có dấu: ắ ằ ẳ ẵ ặ ổ ữ ỹ đ Đ
+   6.67s  11:09 [Bạn] dòng thứ hai
+   6.82s  11:09 [Bạn] dòng thứ ba
+   6.97s  11:09 [Bạn] dòng thứ tư
+   7.12s  11:09 [Bạn] dòng thứ năm
+   7.27s  11:09 [Bạn] Tin dài: Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự.
+   9.42s  11:09 [Tuấn] Tuấn đã nhận đủ, trả lời có dấu: Ừ, được rồi!
+  12.42s  11:09 [Khánh] Vũ ơi, tin thứ nhất từ Khánh
+  12.83s  11:09 [Khánh] tin thứ hai từ Khánh
+  14.33s  [*] 2 tin nhắn chưa đọc
+  14.33s     [Khánh] Vũ ơi, tin thứ nhất từ Khánh
+  14.33s     [Khánh] tin thứ hai từ Khánh
+  14.33s     11:09 [Khánh] Vũ ơi, tin thứ nhất từ Khánh
+  14.33s     11:09 [Khánh] tin thứ hai từ Khánh
+  15.83s     11:09 [Bạn] Chào Tuấn, thử tiếng Việt có dấu: ắ ằ ẳ ẵ ặ ổ ữ ỹ đ Đ
+  15.83s     11:09 [Bạn] dòng thứ hai
+  15.83s     11:09 [Bạn] dòng thứ ba
+  15.83s     11:09 [Bạn] dòng thứ tư
+  15.83s     11:09 [Bạn] dòng thứ năm
+  15.83s     11:09 [Bạn] Tin dài: Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự.
+  15.83s     11:09 [Tuấn] Tuấn đã nhận đủ, trả lời có dấu: Ừ, được rồi!
+  15.83s     11:09 [Bạn] Chào Tuấn, thử tiếng Việt có dấu: ắ ằ ẳ ẵ ặ ổ ữ ỹ đ Đ
+  15.83s     11:09 [Bạn] dòng thứ hai
+  15.83s     11:09 [Bạn] dòng thứ ba
+  15.83s     11:09 [Bạn] dòng thứ tư
+  15.83s     11:09 [Bạn] dòng thứ năm
+  15.83s     11:09 [Bạn] Tin dài: Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự.
+  15.83s     11:09 [Tuấn] Tuấn đã nhận đủ, trả lời có dấu: Ừ, được rồi!
+  17.08s  [*] big-120MB.bin  [░░░░░░░░░░]   0%  64.0 KB/120.0 MB
+  17.08s  [*] big-120MB.bin  [█░░░░░░░░░]  10%  12.1 MB/120.0 MB
+  17.09s  [*] big-120MB.bin  [██░░░░░░░░]  20%  24.1 MB/120.0 MB
+  17.10s  [*] big-120MB.bin  [███░░░░░░░]  30%  36.1 MB/120.0 MB
+  17.10s  [*] big-120MB.bin  [████░░░░░░]  40%  48.1 MB/120.0 MB
+  17.11s  [*] big-120MB.bin  [█████░░░░░]  50%  60.1 MB/120.0 MB
+  17.11s  [*] big-120MB.bin  [██████░░░░]  60%  72.1 MB/120.0 MB
+  17.12s  [*] big-120MB.bin  [███████░░░]  70%  84.1 MB/120.0 MB
+  17.12s  [*] big-120MB.bin  [████████░░]  80%  96.1 MB/120.0 MB
+  17.12s  [*] big-120MB.bin  [█████████░]  90%  108.1 MB/120.0 MB
+  17.13s  [*] big-120MB.bin  [██████████] 100%  120.0 MB/120.0 MB
+  17.13s  [*] Đã nhận big-120MB.bin từ Tuấn
+  17.58s  11:09 [Bạn] chat trong lúc nhận file #0
+  17.58s  11:09 [Tuấn] chat trong lúc gửi file #0
+  17.98s  11:09 [Bạn] chat trong lúc nhận file #1
+  17.98s  11:09 [Tuấn] chat trong lúc gửi file #1
+  18.38s  11:09 [Bạn] chat trong lúc nhận file #2
+  18.38s  11:09 [Tuấn] chat trong lúc gửi file #2
+  18.78s  11:09 [Bạn] chat trong lúc nhận file #3
+  18.78s  11:09 [Tuấn] chat trong lúc gửi file #3
+  21.76s  [!] Khánh đã ngắt kết nối: connection closed while reading header
+  25.76s  [!] Không chat được với Khánh (127.0.0.1:5413): [Errno 111] Connection refused
+  31.13s  [*] Khánh đã offline
+  32.26s  [!] Không tìm thấy file: khong-co-file-nay.pdf
+  33.26s  [!] Lệnh không hợp lệ: /lenhsai (gợi ý: /leave). Gõ /help hoặc nhấn F1 để xem danh sách lệnh
+  34.26s  [!] Cách dùng: /chat <tên|số>. Gõ /reload để xem ai đang online
+  35.26s  [!] Cách dùng: /status online|away
+  36.36s     11:09 [Bạn] Chào Tuấn, thử tiếng Việt có dấu: ắ ằ ẳ ẵ ặ ổ ữ ỹ đ Đ
+  36.36s     11:09 [Bạn] dòng thứ hai
+  36.36s     11:09 [Bạn] dòng thứ ba
+  36.36s     11:09 [Bạn] dòng thứ tư
+  36.36s     11:09 [Bạn] dòng thứ năm
+  36.36s     11:09 [Bạn] Tin dài: Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự.
+  36.36s     11:09 [Tuấn] Tuấn đã nhận đủ, trả lời có dấu: Ừ, được rồi!
+  36.36s     11:09 [Bạn] chat trong lúc nhận file #0
+  36.36s     11:09 [Tuấn] chat trong lúc gửi file #0
+  36.36s     11:09 [Bạn] chat trong lúc nhận file #1
+  36.36s     11:09 [Tuấn] chat trong lúc gửi file #1
+  36.36s     11:09 [Bạn] chat trong lúc nhận file #2
+  36.36s     11:09 [Tuấn] chat trong lúc gửi file #2
+  36.36s     11:09 [Bạn] chat trong lúc nhận file #3
+  36.36s     11:09 [Tuấn] chat trong lúc gửi file #3
+  36.37s     11:09 [Bạn] Chào Tuấn, thử tiếng Việt có dấu: ắ ằ ẳ ẵ ặ ổ ữ ỹ đ Đ
+  36.37s     11:09 [Bạn] dòng thứ hai
+  36.37s     11:09 [Bạn] dòng thứ ba
+  36.37s     11:09 [Bạn] dòng thứ tư
+  36.37s     11:09 [Bạn] dòng thứ năm
+  36.37s     11:09 [Bạn] Tin dài: Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự.
+  36.37s     11:09 [Tuấn] Tuấn đã nhận đủ, trả lời có dấu: Ừ, được rồi!
+  36.37s     11:09 [Bạn] chat trong lúc nhận file #0
+  36.37s     11:09 [Tuấn] chat trong lúc gửi file #0
+  36.37s     11:09 [Bạn] chat trong lúc nhận file #1
+  36.37s     11:09 [Tuấn] chat trong lúc gửi file #1
+  36.37s     11:09 [Bạn] chat trong lúc nhận file #2
+  36.37s     11:09 [Tuấn] chat trong lúc gửi file #2
+  36.37s     11:09 [Bạn] chat trong lúc nhận file #3
+  36.37s     11:09 [Tuấn] chat trong lúc gửi file #3
+  37.87s  [*] big-120MB.bin  [░░░░░░░░░░]   0%  64.0 KB/120.0 MB
+  37.88s  [*] big-120MB.bin  [█░░░░░░░░░]  10%  12.0 MB/120.0 MB
+  37.88s  [!] Tuấn đã ngắt kết nối: connection closed while reading header
+  37.88s  [!] Nhận file thất bại: file connection closed early
+  39.88s  
+  39.88s  Online (1):
+  39.88s     1. Tuấn           127.0.0.1:5412  online
+  39.88s  
