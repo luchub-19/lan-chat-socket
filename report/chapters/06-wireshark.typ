@@ -25,8 +25,8 @@ Nhóm bắt gói bằng Wireshark trên máy Tuấn (`192.168.1.18`) ngày 28/11
 
 #figure(
   placement: auto,
-  image("../images/ws-udp.jpg", width: 95%),
-  caption: [Gói chào UDP broadcast trong Wireshark],
+  image("../images/ws-udp-mark.jpg", width: 95%),
+  caption: [Gói chào UDP broadcast trong Wireshark (khung đỏ: đích broadcast, kích thước, payload)],
 ) <fig-ws-udp>
 
 == Bắt tay 3 bước TCP
@@ -34,6 +34,6 @@ Với bộ lọc `tcp.port == 5000` (@fig-ws-tcp), kết nối chat từ Vũ (c�
 
 #figure(
   placement: auto,
-  image("../images/ws-tcp.jpg", width: 95%),
-  caption: [Bắt tay 3 bước rồi trao đổi frame `HI`],
+  image("../images/ws-tcp-mark.jpg", width: 95%),
+  caption: [Bắt tay 3 bước rồi trao đổi frame `HI` (khung đỏ: ba gói bắt tay, `Ack = 17`, payload)],
 ) <fig-ws-tcp>
