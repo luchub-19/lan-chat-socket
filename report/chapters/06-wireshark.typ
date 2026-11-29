@@ -3,7 +3,7 @@
 = Kiểm thử và minh chứng Wireshark
 
 == Kịch bản kiểm thử
-Kịch bản 1–2 được kiểm trên ba máy thật cùng một mạng Wi-Fi ngày 29/11/2026, bấm giờ bằng tay. Kịch bản 3–7 chạy bằng script `report/kiem-thu/run.py` (kèm log): ba bản chương trình thật trên máy của Khánh, script gõ lệnh và đọc kết quả; gói `HELLO` gửi bằng unicast vì máy này không nhận lại broadcast của chính nó (dòng cuối @tab-kho-khan).
+Kịch bản 1–2 được kiểm trên ba máy thật cùng một mạng Wi-Fi ngày 29/11/2026, bấm giờ bằng tay (riêng thời gian báo offline đo thêm bằng script). Kịch bản 3–7 chạy bằng script `report/kiem-thu/run.py` (kèm log): ba bản chương trình thật trên máy của Khánh, script gõ lệnh và đọc kết quả; gói `HELLO` gửi bằng unicast vì máy này không nhận lại broadcast của chính nó (dòng cuối @tab-kho-khan).
 
 #figure(
   table(
@@ -12,7 +12,7 @@ Kịch bản 1–2 được kiểm trên ba máy thật cùng một mạng Wi-Fi
     [1], [Hai máy thấy nhau trong 3 giây; tắt một máy thì máy kia báo offline sau khoảng 10 giây], [Đạt. Máy chạy sau thấy hai máy kia sau khoảng 1 s; tắt Wi-Fi một máy thì máy khác báo offline sau hơn 10 s (đo bằng script: 10,2 s kể từ gói `HELLO` cuối)],
     [2], [`/status away` hiện ngay ở máy kia], [Đạt. Bên kia đổi ngay sang away (@fig-away), vì lệnh gửi gói `HELLO` ngay chứ không chờ chu kỳ 3 s],
     [3], [Chat hai chiều có dấu tiếng Việt; tin dài nhiều dòng], [Đạt. 5 dòng gõ liên tiếp và 1 tin dài 2050 byte có dấu tới đủ, đúng thứ tự, mỗi tin hiện đúng một lần; tin trả lời chiều ngược lại cũng tới đủ],
-    [4], [Đang chat với B thì C nhắn tới: hiện số tin chưa đọc, chuyển sang C thấy đủ tin], [Đạt. Lúc tin đến chỉ báo "Tin nhắn mới từ Khánh (2 chưa đọc)"; chuyển sang Khánh thấy đủ hai tin, mỗi tin một lần (@fig-chat)],
+    [4], [Đang chat với B thì C nhắn tới: hiện số tin chưa đọc, chuyển sang C thấy đủ tin], [Đạt. Lúc tin đến chỉ báo "Tin nhắn mới từ Khánh (2 chưa đọc)"; chuyển sang Khánh thấy đủ hai tin, mỗi tin một lần (giao diện tương tự @fig-chat)],
     [5], [Gửi file lớn (> 100 MB) trong lúc vẫn chat; file nhận đúng kích thước], [Đạt. File 120 MB nhận xong trong 2,1 s, đúng kích thước, SHA-256 hai bên khớp; 8 tin chat gửi trong lúc truyền đều tới trước khi file xong],
     [6], [Một bên `/leave`; tắt ngang một bên khi đang chat và khi đang gửi file], [Đạt. `/leave`: bên kia báo "Vũ đã rời cuộc chat". Tắt ngang: báo "đã ngắt kết nối"; bên gửi file báo "Gửi file thất bại", bên nhận xóa file `.part`. Các bản khác vẫn chạy],
     [7], [`/chat` tới người vừa tắt; `/send` file không tồn tại; gõ lệnh sai], [Đạt. Báo `Connection refused`, "Không tìm thấy file", "Lệnh không hợp lệ" kèm gợi ý; chương trình không dừng],
