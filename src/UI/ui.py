@@ -70,6 +70,7 @@ _RULES = [
     (r"^Chatting with (.+)$", r"Đang chat với \1"),
     (r"^Connected to (.+)$", r"Đã kết nối tới \1"),
     (r"^Left the chat$", "Đã rời cuộc chat"),
+    (r"^(.+) left the chat$", r"\1 đã rời cuộc chat"),
     (r"^Sent (.+)$", r"Đã gửi \1"),
     (r"^Received (.+) from (.+)$", r"Đã nhận \1 từ \2"),
     (r"^(.+) disconnected: (.+)$", r"\1 đã ngắt kết nối: \2"),
@@ -319,12 +320,17 @@ def message_received(key, name: str, text: str, unread: int) -> None:
     Backend đã tăng `state.unread` + ghi `state.history`; ở đây chỉ lo hiển thị:
     lưu lịch sử, thêm dòng system log, badge chưa đọc và toast/bíp/OS notify.
     """
+    # Tin này đã nằm trong state.history (chat._deliver ghi trước khi gọi hàm
+    # này). _sync_chat_histories() chuyển nó vào khung chat và lưu đúng MỘT
+    # lần, nên dưới đây không thêm bong bóng hay ghi lịch sử lần nữa.
     _sync_chat_histories()
     storage_key = storage.key_for(key)
     storage.register(storage_key, name)
 
     if not _tui_ready():
-        _plain(f"{time.strftime('%H:%M')} [{name}] {text}")
+        # Plain: chỉ báo số tin chưa đọc (như đề mẫu); nội dung in ra khi /chat
+        # tới người đó (show_history lấy từ state.history).
+        _plain(f"[*] Tin nhắn mới từ {name} ({unread} chưa đọc)")
         _persist(key, name, text, mine=False)
         return
     app = _current_app()
@@ -333,11 +339,6 @@ def message_received(key, name: str, text: str, unread: int) -> None:
         selected = set(state.multi)
         away = state.me.get("status") == "away"
     if app is not None:
-        bubble = _tui_mod.Entry(
-            "msg", time.strftime("%H:%M"), text=text, name=name, mine=False, peer=key
-        )
-        bubble.msg_id = _persist(key, name, text, mine=False)
-        app.model.add_chat(key, bubble, pin=False)
         app.model.add_log(
             _tui_mod.Entry(
                 "notice", time.strftime("%H:%M"),

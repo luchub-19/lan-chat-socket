@@ -95,6 +95,10 @@ def _message_loop(sock: socket.socket, key, name: str) -> None:
         while not state.shutdown.is_set():
             header = framing.recv_line(sock)
             if header == protocol.BYE:
+                # Bên kia chủ động đóng (/leave hoặc /quit): báo cho người dùng
+                # (đề mục 5.3), _remove() bên dưới đưa về màn hình chính.
+                if not state.shutdown.is_set():
+                    ui.notice(f"{name} left the chat")
                 break
             length = protocol.parse_msg_length(header)
             _deliver(key, name, framing.recv_exact(sock, length).decode())
@@ -167,7 +171,8 @@ def open_chat(peer_key) -> None:
         my_name, my_port = state.me["name"], state.me["port"]
         peer_name = state.peers.get(peer_key, {}).get("name", str(peer_key))
     if already_open:
-        ui.show_history(peer_key)
+        # Không gọi ui.show_history ở đây: nơi gọi (/chat, chọn trong sidebar)
+        # tự gọi sau open_chat; gọi hai lần làm chế độ plain in lặp tin.
         return
 
     sock = None

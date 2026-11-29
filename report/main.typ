@@ -56,8 +56,6 @@
 
 #pagebreak()
 #outline(title: "Mục lục", depth: 2)
-#outline(title: "Danh mục hình ảnh", target: figure.where(kind: image))
-#outline(title: "Danh mục bảng", target: figure.where(kind: table))
 
 // ================= Nội dung chính (đánh số 1, 2, 3...) =================
 // Đề yêu cầu 5–10 trang: kiến trúc, mô hình thread, định dạng giao thức,

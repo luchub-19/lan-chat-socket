@@ -8,14 +8,7 @@
 Qua đồ án, nhóm thực hành phần cốt lõi của lập trình socket: dùng UDP broadcast để tìm nhau, tự thiết kế cách đóng khung tin nhắn trên dòng byte TCP, chạy nhiều kết nối cùng lúc bằng thread và xử lý khi mạng đứt giữa chừng.
 
 == Phạm vi
-Chương trình đáp ứng đủ bốn nhóm chức năng của đề:
-
-- *Tìm nhau (UDP):* mỗi máy phát gói chào mỗi 3 giây, giữ danh sách người online và tự xóa người im lặng quá 10 giây.
-- *Trạng thái (UDP):* người dùng đổi giữa `online` và `away`; trạng thái đi kèm gói chào.
-- *Chat (TCP):* chat với nhiều người cùng lúc; tin từ người không đang mở được lưu lại và đếm số tin chưa đọc.
-- *Gửi file (TCP):* gửi file cho người đang chat, hiển thị phần trăm tiến độ, lưu vào thư mục `downloads/`; chat vẫn hoạt động trong lúc gửi.
-
-Ngoài yêu cầu của đề, nhóm làm thêm giao diện toàn màn hình nhiều tab, gửi một tin cho nhiều người (Multi-Peer), lưu lịch sử chat giữa các lần chạy và trang cài đặt. Phần này được tóm tắt ngắn ở @sec-mo-rong.
+Chương trình đáp ứng đủ bốn nhóm chức năng của đề: tìm nhau qua UDP (gói chào mỗi 3 giây, xóa người im lặng quá 10 giây), trạng thái `online`/`away` đi kèm gói chào, chat TCP với nhiều người cùng lúc có đếm tin chưa đọc, và gửi file TCP có phần trăm tiến độ trong khi vẫn chat được. Ngoài ra nhóm làm thêm giao diện nhiều tab, lệnh `/multi` gửi một câu cho nhiều người (vẫn là từng frame `MSG` riêng trên từng kết nối) và lưu lịch sử chat vào `.chat_data/`.
 
 == Môi trường thực hiện
 
@@ -25,9 +18,9 @@ Ngoài yêu cầu của đề, nhóm làm thêm giao diện toàn màn hình nhi
     [Thành phần], [Chi tiết],
     [Ngôn ngữ], [Python 3.10+; dùng thư viện chuẩn `socket`, `threading` @python-socket @python-threading],
     [Thư viện ngoài], [`prompt_toolkit` (giao diện terminal) @prompt-toolkit, `psutil` (liệt kê card mạng)],
-    [Hệ điều hành], [Khánh: Arch Linux; Tuấn: Gentoo Linux (KDE, chạy chương trình trong distrobox); Vũ: Windows 11 Home],
+    [Hệ điều hành], [Khánh: Arch Linux; Tuấn: Gentoo Linux (KDE), chạy chương trình trong sandbox firejail, mạng của sandbox cấu hình bằng lệnh `nft`; Vũ: Windows 11 Home],
     [Mạng thử nghiệm], [Một mạng Wi-Fi qua router thông thường (`192.168.1.0/24`, không chặn broadcast); 3 máy],
-    [Công cụ], [Wireshark, `nc` (netcat), Git/GitHub],
+    [Công cụ], [Wireshark 4.6.9 (bắt gói bằng `dumpcap` qua BPF), `nc` (netcat), Git/GitHub],
   ),
   caption: [Môi trường và công cụ sử dụng],
 ) <tab-moi-truong>

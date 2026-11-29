@@ -3,7 +3,7 @@
 = Thiết kế giao thức
 
 == Giao thức UDP: tìm nhau và trạng thái
-Mỗi peer gửi một gói UDP dạng văn bản UTF-8 tới cổng 9999 mỗi 3 giây (@code-hello). Gói được gửi tới địa chỉ broadcast của *từng* card mạng đang bật (ví dụ `192.168.1.255`), tính từ địa chỉ IP và netmask; nếu không xác định được thì dùng `255.255.255.255`. Socket gửi bật `SO_BROADCAST`; socket nhận bật `SO_REUSEADDR` (và `SO_REUSEPORT` nếu hệ điều hành có) trước khi `bind(("", 9999))`, để nhiều bản chương trình trên cùng một máy cùng nghe được một cổng.
+Mỗi peer gửi một gói UDP dạng văn bản UTF-8 tới cổng 9999 mỗi 3 giây (@code-hello). Gói được gửi tới địa chỉ broadcast của *từng* card mạng đang bật (ví dụ `192.168.1.255`), lấy từ `psutil`; nếu `psutil` không trả về (trên Windows) thì tự tính từ IP và netmask, và nếu không có card nào thì dùng `255.255.255.255`. Socket gửi bật `SO_BROADCAST`; socket nhận bật `SO_REUSEADDR` (và `SO_REUSEPORT` nếu hệ điều hành có) trước khi `bind(("", 9999))`, để nhiều bản chương trình trên cùng một máy cùng nghe được một cổng.
 
 #figure(
   ```
@@ -65,7 +65,4 @@ Hai hàm trong `framing.py` đọc một frame:
 == Gửi file trên kết nối riêng
 Mỗi lần gửi file dùng một kết nối TCP *mới*, không dùng chung kết nối chat. Nếu dùng chung, trong lúc đẩy hàng MB dữ liệu file thì tin nhắn phải xếp hàng chờ phía sau. Bản cập nhật đề ngày 09/11 cho phép mô hình "một receiver cho mỗi kết nối" này.
 
-+ `/send <file>` kiểm tra file tồn tại, rồi tạo thread `file-sender`.
-+ Thread mở kết nối tới peer, gửi `HI|<tên>|<cổng>|file`, rồi `FILE|<size>|<tên file>`, rồi nội dung file theo từng khối 64 KB, cập nhật phần trăm sau mỗi khối.
-+ Receiver bên nhận thấy `purpose = file` nên ghi dữ liệu vào `downloads/<tên>.part`. Khi nhận đủ `size` byte mới đổi tên bỏ đuôi `.part`; nếu trùng tên với file đã có thì thêm `(1)`, `(2)`...
-+ Nếu kết nối đứt giữa chừng, file `.part` bị xóa. Nhờ vậy thư mục nhận không bao giờ có một file thiếu dữ liệu mà trông như file hoàn chỉnh.
+`/send <file>` kiểm tra file tồn tại rồi tạo thread `file-sender`. Thread này mở kết nối tới peer, gửi `HI|<tên>|<cổng>|file`, rồi `FILE|<size>|<tên file>`, rồi nội dung file theo khối 64 KB và cập nhật phần trăm sau mỗi khối. Bên nhận ghi vào `downloads/<tên>.part` và chỉ bỏ đuôi `.part` khi đã nhận đủ `size` byte; nếu kết nối đứt giữa chừng, file `.part` bị xóa, nên thư mục nhận không bao giờ có file thiếu dữ liệu trông như file hoàn chỉnh.

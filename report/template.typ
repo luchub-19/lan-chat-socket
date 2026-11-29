@@ -65,11 +65,15 @@
   show figure.where(kind: table): set figure.caption(position: top)
   show figure.caption: set text(size: 11pt)
   show figure.caption: it => {
-    if it.numbering == none { it.body } else {
+    let body = if it.numbering == none { it.body } else {
       context [*#it.supplement #it.counter.display(it.numbering):* #it.body]
     }
+    // Chú thích đặt trên bảng phải dính vào bảng, không nằm lẻ cuối trang.
+    if it.position == top { block(sticky: true, body) } else { body }
   }
   show figure: set block(breakable: true)
+  // Hình không được tách ảnh và chú thích sang hai trang.
+  show figure.where(kind: image): set block(breakable: false)
   set table(
     stroke: (x: none, y: 0.4pt + luma(170)),
     inset: (x: 6pt, y: 5pt),
