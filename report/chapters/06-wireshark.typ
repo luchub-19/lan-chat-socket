@@ -5,14 +5,14 @@
 == Kịch bản kiểm thử
 Nhóm kiểm thử theo hai cách. Cách thứ nhất là chạy trên nhiều máy thật cùng kết nối một mạng Wi-Fi. Cách thứ hai là chạy nhiều bản trên một máy với cổng TCP khác nhau. Thư mục `tests/` có thêm các script kiểm thử tự động: `e2e_network.py` chạy hai bản chương trình thật rồi kiểm tra tìm nhau, chat tiếng Việt hai chiều, gửi file và ghi lịch sử; `e2e_multi.py` kiểm tra gửi nhiều người vẫn là từng frame `MSG` riêng.
 
-Kịch bản 3–7 và phần báo offline của kịch bản 1 được chạy ngày 29/11/2026 trên máy của Khánh bằng script `report/kiem-thu/run.py`: ba bản chương trình thật (Vũ, Tuấn, Khánh; cổng TCP 5411–5413), script gõ lệnh vào từng bản và đọc kết quả. Máy này không nhận lại gói broadcast do chính nó gửi (Mục 8.2), nên mỗi bản dùng một cổng UDP riêng và script gửi gói `HELLO` đúng định dạng bằng unicast tới từng bản thay cho broadcast; toàn bộ phần TCP (chat, gửi file, xử lý lỗi) là thật. Log đầy đủ nằm cùng thư mục với script. Gói broadcast thật giữa ba máy được kiểm bằng Wireshark ở Mục 6.2.
+Kịch bản 3–7 và phần báo offline của kịch bản 1 được chạy ngày 29/11/2026 trên máy của Khánh bằng script `report/kiem-thu/run.py`: ba bản chương trình thật (Vũ, Tuấn, Khánh; cổng TCP 5411–5413), script gõ lệnh vào từng bản và đọc kết quả. Máy này không nhận lại gói broadcast do chính nó gửi (Mục 8.2), nên mỗi bản dùng một cổng UDP riêng và script gửi gói `HELLO` đúng định dạng bằng unicast tới từng bản thay cho broadcast; toàn bộ phần TCP (chat, gửi file, xử lý lỗi) là thật. Log đầy đủ nằm cùng thư mục với script. Kịch bản 1–2 được kiểm trên ba máy thật (Arch Linux, Linux Mint, macOS) cùng một mạng Wi-Fi tối 29/11/2026, dùng broadcast thật và bấm giờ bằng tay. Gói broadcast thật giữa ba máy được kiểm bằng Wireshark ở Mục 6.2.
 
 #figure(
   table(
     columns: (auto, 1fr, 1.25fr),
     [STT], [Kịch bản], [Kết quả],
-    [1], [Hai máy thấy nhau trong 3 giây; tắt một máy thì máy kia báo offline sau khoảng 10 giây], [Báo offline sau 10,1 s kể từ gói `HELLO` cuối của máy bị tắt (`kill -9`). Thấy nhau qua broadcast thật: #todo[kiểm trên 3 máy]],
-    [2], [`/status away` hiện ngay ở máy kia], [#todo[kiểm trên 3 máy]],
+    [1], [Hai máy thấy nhau trong 3 giây; tắt một máy thì máy kia báo offline sau khoảng 10 giây], [Đạt. Trên ba máy thật, máy chạy sau thấy hai máy kia sau khoảng 1 s; tắt Wi-Fi một máy thì máy khác báo offline sau hơn 10 s. Bằng script: báo offline sau 10,1 s kể từ gói `HELLO` cuối của máy bị tắt (`kill -9`)],
+    [2], [`/status away` hiện ngay ở máy kia], [Đạt. Vũ gõ `/status away`, máy Tuấn đổi ngay sang away và ghi "vu đã chuyển sang away" (@fig-away), vì lệnh gửi gói `HELLO` ngay chứ không chờ chu kỳ 3 s],
     [3], [Chat hai chiều có dấu tiếng Việt; tin dài nhiều dòng], [Đạt. 5 dòng gõ liên tiếp và 1 tin dài 2050 byte có dấu tới đủ, đúng thứ tự, mỗi tin hiện đúng một lần; tin trả lời chiều ngược lại cũng tới đủ],
     [4], [Đang chat với B thì C nhắn tới: hiện số tin chưa đọc, chuyển sang C thấy đủ tin], [Đạt. Hai tin của Khánh được giữ lại; khi chuyển sang Khánh hiện "2 tin nhắn chưa đọc" và đủ hai tin. Giao diện toàn màn hình hiện số chưa đọc ngay khi tin đến (@fig-chat)],
     [5], [Gửi file lớn (> 100 MB) trong lúc vẫn chat; file nhận đúng kích thước], [Đạt. File 120 MB nhận xong trong 2,1 s, đúng kích thước, SHA-256 hai bên khớp; 8 tin chat gửi trong lúc truyền đều tới trước khi file xong],

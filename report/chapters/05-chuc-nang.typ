@@ -13,10 +13,8 @@ Cột *Online peers* bên trái màn hình luôn hiện danh sách người đan
     caption: [Cột peer online và System Logs ghi các lần peer online, offline, rời mạng],
   ) <fig-online>],
   [#figure(
-    kind: image,
-    // TODO: thay dòng placeholder bằng image("../images/ui-away.png", width: 100%) khi có ảnh
-    placeholder(height: 6cm)[Ảnh: một máy gõ `/status away`, máy khác thấy trạng thái away],
-    caption: [Trạng thái `away` hiện ở máy khác],
+    image("../images/ui-away.png", width: 100%),
+    caption: [Vũ gõ `/status away`: máy Tuấn hiện ngay trạng thái away],
   ) <fig-away>],
 ))
 
