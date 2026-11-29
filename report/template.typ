@@ -65,22 +65,30 @@
   show figure.where(kind: table): set figure.caption(position: top)
   show figure.caption: set text(size: 11pt)
   show figure.caption: it => {
-    if it.numbering == none { it.body } else {
+    let body = if it.numbering == none { it.body } else {
       context [*#it.supplement #it.counter.display(it.numbering):* #it.body]
     }
+    // Chú thích đặt trên bảng phải dính vào bảng, không nằm lẻ cuối trang.
+    if it.position == top { block(sticky: true, body) } else { body }
   }
   show figure: set block(breakable: true)
+  // Hình không được tách ảnh và chú thích sang hai trang.
+  show figure.where(kind: image): set block(breakable: false)
   set table(
     stroke: (x: none, y: 0.4pt + luma(170)),
     inset: (x: 6pt, y: 5pt),
     align: left + horizon,
   )
   show table.cell.where(y: 0): strong
+  // Không cắt một dòng bảng sang hai trang (tránh nửa dòng lẻ loi sau hình nổi).
+  set table.cell(breakable: false)
   show table: set par(justify: false)
+  show table: set text(size: 11pt)
 
   // ---- Mục lục ----
   show outline.entry.where(level: 1): set text(weight: "bold")
-  show outline.entry.where(level: 1): set block(above: 1em)
+  show outline.entry.where(level: 1): set block(above: 0.6em)
+  show outline.entry: set block(below: 0.3em)
 
   // ---- Trang ----
   set page(

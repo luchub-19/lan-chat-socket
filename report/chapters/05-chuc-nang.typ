@@ -2,56 +2,36 @@
 
 = Chức năng và giao diện
 
-== Danh sách online và trạng thái
-Cột *Online peers* bên trái màn hình luôn hiện danh sách người đang online, gồm tên, trạng thái, địa chỉ và tin gần nhất; lệnh `/list` vẫn được giữ để in bảng như đề yêu cầu. Khi có người vào mạng, đổi trạng thái hoặc quá 10 giây không có gói chào, chương trình hiện thông báo tương ứng. Một máy có nhiều card mạng (ví dụ vừa Wi-Fi vừa card ảo) gửi gói chào trên mỗi card, nên có thể hiện ra dưới nhiều IP; chương trình gộp các bản ghi có cùng tên và cổng TCP thành một dòng.
+== Danh sách online, chat và gửi file
+Cột *Online peers* bên trái luôn hiện người đang online kèm trạng thái và địa chỉ; lệnh `/list` vẫn in bảng như đề yêu cầu. Khi có người vào mạng, đổi trạng thái hoặc quá 10 giây không có gói chào, System Logs ghi lại (@fig-online, @fig-away). Một máy có nhiều card mạng có thể hiện dưới nhiều IP; chương trình gộp các bản ghi cùng tên và cổng TCP thành một dòng.
 
-#place(auto, float: true, clearance: 1em, grid(
-  columns: (1fr, 1fr),
-  column-gutter: 1em,
-  [#figure(
-    image("../images/ui-online.jpg", width: 100%),
-    caption: [Cột peer online và System Logs ghi các lần peer online, offline, rời mạng],
-  ) <fig-online>],
-  [#figure(
-    image("../images/ui-away.png", width: 100%),
-    caption: [Vũ gõ `/status away`: máy Tuấn hiện ngay trạng thái away],
-  ) <fig-away>],
-))
-
-== Chat với nhiều peer
-Người dùng mở chat bằng `/chat <tên|số>` hoặc chọn trong cột bên trái rồi nhấn Enter. Chương trình giữ đồng thời nhiều kết nối, mỗi người một lịch sử. Tin từ người không đang mở được lưu lại, kèm thông báo và số tin chưa đọc cạnh tên người đó (ví dụ `(4)` ở @fig-chat). Khi chuyển sang người đó, các tin chưa đọc hiện ra và bộ đếm về 0. `/leave` đóng cuộc chat hiện tại.
+#figure(
+  image("../images/ui-online.jpg", width: 100%),
+  caption: [Cột peer online và System Logs ghi các lần peer online, offline, rời mạng],
+) <fig-online>
 
 #figure(
   placement: auto,
-  image("../images/ui-chat-unread.png", width: 80%),
-  caption: [Tuấn đang chat với Khánh thì Vũ nhắn tới: hiện thông báo và 4 tin chưa đọc],
+  image("../images/ui-away.png", width: 100%),
+  caption: [Bản `vu` gõ `/status away`: bản `tuan` hiện ngay trạng thái away],
+) <fig-away>
+
+Người dùng mở chat bằng `/chat <tên|số>` hoặc chọn trong cột bên trái. Chương trình giữ nhiều kết nối cùng lúc; tin từ người không đang mở được lưu lại, số tin chưa đọc hiện cạnh tên người đó (@fig-chat) và về 0 khi chuyển sang. `/send <file>` gửi file cho người đang chat; thanh tiến độ ở đáy khung chat cập nhật phần trăm ở cả hai phía (@fig-ui), file nhận được lưu trong `downloads/`.
+
+#figure(
+  placement: auto,
+  image("../images/ui-chat-unread.png", width: 85%),
+  caption: [Tuấn đang chat với Khánh thì Vũ nhắn tới: 4 tin chưa đọc],
 ) <fig-chat>
 
-== Gửi file
-`/send <đường dẫn>` gửi file cho người đang chat. Thanh tiến độ ở đáy khung chat cập nhật phần trăm ở cả hai phía; người dùng vẫn chat bình thường trong lúc file đang gửi vì việc gửi chạy trên thread và kết nối riêng. File nhận được lưu trong thư mục `downloads/`.
-
 #figure(
   placement: auto,
-  image("../images/ui-file.png", width: 70%),
-  caption: [Bảng file đã truyền (F7) và thanh tiến độ ở đáy khung chat; chat vẫn tiếp tục sau khi nhận file],
-) <fig-file>
-
-== Gõ không bị vỡ khi có tin đến
-Đề yêu cầu dòng cuối màn hình luôn là dòng nhập; khi tin đến lúc đang gõ dở thì tin phải hiện phía trên và phần đã gõ được giữ nguyên. Nhóm dùng `prompt_toolkit` để dựng giao diện toàn màn hình: ô nhập là một vùng cố định ở đáy, khung chat là một vùng riêng phía trên. Thread mạng không ghi thẳng ra terminal mà đưa sự kiện vào `ChatModel` (có khóa); vòng lặp sự kiện của `prompt_toolkit` vẽ lại khung chat, còn nội dung ô nhập không bị đụng tới. Khi đầu vào/đầu ra không phải terminal (ví dụ lúc chạy test tự động), chương trình tự chuyển về chế độ in từng dòng.
-
-#figure(
-  placement: auto,
-  image("../images/ui-typing.png", width: 70%),
-  caption: [Giao diện chương trình: thanh tab và trạng thái, cột peer, khung chat, ô nhập đang gõ dở],
+  image("../images/ui-typing.png", width: 100%),
+  caption: [Ô nhập đang gõ dở; đáy khung chat là thanh tiến độ gửi file],
 ) <fig-ui>
 
-== Tính năng mở rộng <sec-mo-rong>
-Ngoài yêu cầu của đề, nhóm bổ sung một số tính năng; các tính năng này không thay đổi giao thức ở @tab-frame:
-
-- *Giao diện nhiều tab* (F1–F4): Chat, History, Settings, Downloads; thanh trạng thái hiện cổng, tình trạng Firewall và độ trễ tới người đang chat.
-- *Multi-Peer* (`/multi`): gửi một câu cho nhiều người. Ở tầng mạng đây vẫn là các frame `MSG` riêng trên từng kết nối 1-1, không có khái niệm nhóm.
-- *Lịch sử và danh sách file lưu cục bộ* trong `.chat_data/`, khôi phục lại khi mở chương trình lần sau (`/history`, `/downloads`).
-- *Trang cài đặt* (`/setting`): giao diện sáng/tối, âm báo, thư mục nhận file, chu kỳ phát gói chào.
+== Gõ không bị vỡ khi có tin đến <sec-go>
+Nhóm chọn phương án (a) của đề là dùng `prompt_toolkit`, nhưng dựng giao diện toàn màn hình thay vì chỉ dùng `patch_stdout()`: ô nhập là một vùng cố định ở đáy, khung chat là vùng riêng phía trên. Thread mạng không ghi thẳng ra terminal mà đưa sự kiện vào `ChatModel` (có khóa); vòng lặp sự kiện của `prompt_toolkit` chỉ vẽ lại khung chat, nên phần đang gõ dở được giữ nguyên (@fig-ui). Khi đầu vào/đầu ra không phải terminal (lúc chạy test tự động), chương trình tự chuyển về chế độ in từng dòng.
 
 == Xử lý lỗi
 Mỗi vòng lặp của thread mạng đều được bọc trong `try/except`, nên lỗi của một kết nối chỉ kết thúc thread của kết nối đó và được báo ra màn hình, không làm cả chương trình dừng.
@@ -60,7 +40,8 @@ Mỗi vòng lặp của thread mạng đều được bọc trong `try/except`, 
   table(
     columns: (1fr, 1.4fr),
     [Tình huống], [Cách chương trình xử lý],
-    [Peer đóng kết nối hoặc tắt ngang], [`recv()` trả về rỗng hoặc báo lỗi → báo người đó đã ngắt kết nối, xóa kết nối, quay về màn hình chính],
+    [Peer gõ `/leave` hoặc `/quit` (gửi `BYE`)], [Báo "… đã rời cuộc chat", đóng kết nối, quay về màn hình chính],
+    [Peer tắt ngang, mất mạng], [`recv()` trả về rỗng hoặc báo lỗi → báo "… đã ngắt kết nối", xóa kết nối, quay về màn hình chính],
     [`/chat` tới người vừa offline], [Kết nối bị từ chối hoặc quá 5 giây → báo lỗi, chương trình chạy tiếp],
     [`/send` file không tồn tại], [Kiểm tra trước khi tạo thread → báo "File not found"],
     [Đứt kết nối khi đang nhận file], [Báo lỗi và xóa file `.part`],

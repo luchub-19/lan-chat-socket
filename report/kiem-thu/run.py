@@ -110,8 +110,11 @@ try:
     m = V.mark(); V.send("/chat Khánh"); time.sleep(1.5)
     sw = V.since(m)
     ev("Sau /chat Khánh: " + " | ".join(l for _, l in sw))
-    res(4, any("2" in l for _, l in notif) and any("tin thứ hai từ Khánh" in l for _, l in sw + notif),
-        "xem log")
+    # Lúc tin đến: chỉ báo số chưa đọc, chưa in nội dung. Khi chuyển: đủ 2 tin, mỗi tin đúng 1 lần.
+    notif_ok = any("(2 chưa đọc)" in l for _, l in notif) and not any("tin thứ hai từ Khánh" in l for _, l in notif)
+    counts = [sum(s in l for _, l in sw) for s in ("tin thứ nhất từ Khánh", "tin thứ hai từ Khánh")]
+    res(4, notif_ok and counts == [1, 1] and any("2 tin nhắn chưa đọc" in l for _, l in sw),
+        f"lúc tin đến chỉ báo số chưa đọc: {notif_ok}; khi chuyển, số lần mỗi tin hiện: {counts}")
     V.send("/chat Tuấn"); time.sleep(1)
 
     # ---------- Dòng 5: file 120 MB trong lúc vẫn chat ----------
@@ -144,6 +147,14 @@ try:
     res(5, ok_hash and len(during) == 8,
         f"120 MB nhận trong {t_done - t_start:.1f}s, SHA-256 {'khớp' if ok_hash else 'KHÔNG khớp'}; 8/8 tin chat tới lúc {[round(x,1) for x in during]} (file xong lúc {t_done:.1f}s)")
 
+    # ---------- Dòng 6 (phần đóng bình thường): Vũ /leave thì Tuấn được báo ----------
+    mT = T.mark()
+    V.send("/leave"); time.sleep(1.5)
+    left = [l for _, l in T.since(mT) if "rời cuộc chat" in l]
+    ev("Tuấn thấy sau khi Vũ /leave: " + " | ".join(l for _, l in T.since(mT)))
+    RESULT["6-leave"] = (bool(left), left)
+    V.send("/chat Tuấn"); time.sleep(1.5)
+
     # ---------- Dòng 6a + 6c: tắt ngang Khánh (đang chat với Vũ, đang NHẬN file từ Tuấn) ----------
     T.send("/chat Khánh"); time.sleep(1.5)
     m = V.mark(); mT = T.mark()
@@ -174,7 +185,6 @@ try:
     alive7 = V.p.poll() is None
 
     # ---------- Dòng 1b: báo offline sau ~10 s ----------
-    off = V.wait_for("Khánh", 0, m)  # placeholder
     r = None
     end = time.time() + 15
     while time.time() < end and r is None:

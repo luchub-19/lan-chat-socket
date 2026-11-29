@@ -2,42 +2,29 @@
 
 = Khó khăn và cách giải quyết
 
-// Các dòng dưới đây suy ra từ mã nguồn và lịch sử commit; cả nhóm kiểm tra lại,
-// bỏ dòng không đúng và thêm khó khăn thật đã gặp (Firewall...).
-// Mạng Wi-Fi nhóm dùng để thử (192.168.1.0/24) không chặn broadcast nên không đưa vào bảng.
 #figure(
   table(
     columns: (1fr, 1.2fr, 1.4fr),
-    [Vấn đề], [Nguyên nhân], [Cách giải quyết],
-    [Máy Windows không nhận hoặc không gửi được broadcast],
-    [Windows Firewall chặn Python; trên Windows `psutil` không trả về địa chỉ broadcast của card mạng],
-    [Cho Python qua Firewall; tự tính địa chỉ broadcast từ IP và netmask, bỏ qua card mạng đang tắt],
+    table.header([Vấn đề], [Nguyên nhân], [Cách giải quyết]),
+    [Máy Windows của Vũ không phát được gói chào],
+    [`psutil` trên Windows không trả về địa chỉ broadcast; liệt kê cả card tắt],
+    [Tự tính địa chỉ broadcast từ IP và netmask, bỏ qua card mạng đang tắt],
 
-    [Một người hiện thành nhiều dòng trong danh sách],
-    [Máy có nhiều card mạng gửi gói chào trên mỗi card nên có nhiều IP],
-    [Gộp theo cặp (tên, cổng TCP), giữ bản ghi mới nhất],
+    [Màu chữ hiện thành chuỗi `?[38;5;117m`],
+    [`patch_stdout()` mặc định đổi ký tự ESC thành `?`],
+    [`patch_stdout(raw=True)`; sau thay bằng giao diện toàn màn hình],
 
-    [Chạy nhiều bản trên một máy thì bản sau không nghe được UDP],
-    [Cổng 9999 đã bị bản trước `bind`],
-    [Bật `SO_REUSEADDR`/`SO_REUSEPORT` trước khi `bind`],
+    [System Logs không hiện log mới, PageUp không cuộn],
+    [Khóa bộ nhớ đệm khung chat thiếu vị trí cuộn và chiều cao],
+    [Chỉ lưu đệm bong bóng chat, phần cuộn vẽ lại mỗi lần],
 
-    [Tin tiếng Việt bị cắt hoặc frame sau bị lệch],
-    [Tính độ dài theo ký tự thay vì byte UTF-8],
-    [Luôn mã hóa trước rồi lấy độ dài byte; đọc bằng `recv_exact`],
+    [Tin từ người không đang mở bị hiện và lưu hai lần],
+    [Tin được đưa vào khung chat qua hai đường],
+    [Chỉ thêm qua `_sync_chat_histories()`],
 
-    [Đọc header lấn sang dữ liệu file],
-    [Một lần `recv()` lớn có thể nuốt luôn phần payload phía sau],
-    [`recv_line` đọc từng byte cho tới `\n`],
-
-    [Tin đến làm vỡ dòng đang gõ],
-    [Nhiều thread cùng in ra terminal],
-    [Giao diện `prompt_toolkit` toàn màn hình; mọi thread chỉ gửi sự kiện qua `UI/ui.py`],
-
-    [Lỗi `UnicodeEncodeError` khi chạy test trên Windows],
-    [Khi đầu ra bị chuyển hướng, Windows dùng bảng mã cp1252],
-    [Ép `stdout`/`stderr` dùng UTF-8 lúc khởi động],
+    [Nhiều bản trên máy Arch Linux không thấy nhau],
+    [Gói broadcast do máy gửi không quay về chính máy đó],
+    [Thử trên nhiều máy thật; script một máy gửi `HELLO` unicast],
   ),
   caption: [Khó khăn gặp phải và cách giải quyết],
 ) <tab-kho-khan>
-
-Về làm việc nhóm: mỗi module có một người phụ trách và một người review cố định; nhánh `main` chỉ nhận thay đổi qua pull request đã được review. Mỗi tuần, người phụ trách trình bày lại module của mình cho hai người còn lại, để cả ba người đều giải thích được mọi phần khi vấn đáp.

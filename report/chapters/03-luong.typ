@@ -2,7 +2,7 @@
 
 // Sơ đồ tuần tự vẽ tay: hai đường đời A, B; mỗi bước là một mũi tên.
 // os: true = gói do hệ điều hành tự gửi (vẽ xám); note-a/note-b = chú thích hai bên.
-#let seq-diagram(steps, w: 15cm, xa: 3.6cm, xb: 11.4cm, row: 0.9cm) = {
+#let seq-diagram(steps, w: 15cm, xa: 3.6cm, xb: 11.4cm, row: 0.72cm) = {
   set par(justify: false, leading: 0.35em)
   show raw: set text(size: 8pt)
   let head = 0.75cm
@@ -64,7 +64,7 @@ Mọi thao tác đọc hoặc ghi các cấu trúc trong `state.py` đều nằm
 + *Đoạn giữ khóa phải ngắn:* chỉ sao chép hoặc sửa dữ liệu. Không gọi `send()`, `recv()` hay in ra màn hình khi đang giữ khóa, vì `send()` có thể chặn khi mạng chậm và làm mọi thread khác cần khóa bị treo theo.
 + *Ai xóa kết nối khỏi `connections` thì người đó đóng socket* (hàm `_remove`). Nhờ vậy một socket không bị đóng hai lần, và thread cũ không đóng nhầm kết nối mới hơn của cùng một peer.
 
-Màn hình là tài nguyên dùng chung thứ hai. Các thread không gọi `print()` trực tiếp mà gọi các hàm của `UI/ui.py` (`notice`, `chat_line`, `progress`...). Ở chế độ toàn màn hình, các hàm này ghi sự kiện vào một `ChatModel` có khóa riêng rồi yêu cầu vòng lặp sự kiện của `prompt_toolkit` vẽ lại, nên hai thread không bao giờ cùng ghi ra terminal.
+Màn hình là tài nguyên dùng chung thứ hai: các thread không gọi `print()` trực tiếp mà gọi hàm của `UI/ui.py`, nên hai thread không bao giờ cùng ghi ra terminal (@sec-go).
 
 == Vòng đời một kết nối chat
 #figure(
@@ -78,13 +78,9 @@ Màn hình là tài nguyên dùng chung thứ hai. Các thread không gọi `pri
     (dir: "ab", label: [`MSG|<len>` + `len` byte], note-b: [hiện tin hoặc tăng `unread`]),
     (dir: "ba", label: [`MSG|<len>` + `len` byte]),
     (dir: "ab", label: [`BYE`], note-a: [`/leave`]),
-    (dir: "ab", label: [đóng socket (`FIN` hoặc `RST`)], os: true, note-b: [thoát vòng nhận, dọn kết nối]),
+    (dir: "ab", label: [đóng socket (`FIN` hoặc `RST`)], os: true, note-b: [báo đã rời, dọn kết nối]),
   )),
   caption: [Vòng đời một kết nối chat giữa hai peer (mũi tên xám do hệ điều hành gửi)],
 ) <fig-vong-doi>
 
-+ A gõ `/chat B`. Nếu đã có kết nối với B (do B gọi tới trước) thì chỉ chuyển màn hình sang B và hiện các tin chưa đọc.
-+ Nếu chưa có, A mở kết nối TCP tới `(ip, cổng)` của B với timeout 5 giây và gửi `HI|A|5000|chat`.
-+ Thread acceptor của B nhận kết nối, tạo thread receiver; receiver đọc `HI`, trả lời bằng `HI` của B và ghi kết nối vào `connections`.
-+ Hai bên trao đổi các frame `MSG`. Tin từ người đang mở thì hiện ngay; tin từ người khác thì vào `history`, tăng `unread` và hiện thông báo.
-+ `/leave` gửi `BYE` rồi đóng socket. Bên kia nhận `BYE`, hoặc `recv()` trả về rỗng nếu A tắt ngang, thì báo người đó đã ngắt kết nối và dọn kết nối.
+Nếu đã có kết nối với B (do B gọi tới trước), `/chat B` chỉ chuyển màn hình sang B. Nếu chưa, A gọi `connect()` với timeout 5 giây; sau bắt tay 3 bước, hai bên trao đổi frame `HI` để biết tên và mục đích kết nối, rồi gửi các frame `MSG`. Tin từ người đang mở hiện ngay, tin từ người khác vào `history` và tăng `unread`. `/leave` gửi `BYE` rồi đóng socket; bên kia nhận `BYE` thì báo "A đã rời cuộc chat" và dọn kết nối. Nếu A tắt ngang, `recv()` bên kia trả về rỗng và chương trình báo "A đã ngắt kết nối".

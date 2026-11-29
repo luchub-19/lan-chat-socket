@@ -1,53 +1,56 @@
-[   3.02s] discovery: [3.0, 3.0, 3.0, 3.0, 3.0, 3.0]
-[   4.02s] Vũ gõ: /chat Tuấn
-[   5.52s] Tuấn gõ: /chat Vũ
-[   6.52s] Vũ gõ: Chào Tuấn, thử tiếng Việt có dấu: ắ ằ ẳ ẵ ặ ổ ữ ỹ đ Đ
-[   6.67s] Vũ gõ: dòng thứ hai
-[   6.82s] Vũ gõ: dòng thứ ba
-[   6.97s] Vũ gõ: dòng thứ tư
-[   7.12s] Vũ gõ: dòng thứ năm
-[   7.27s] Vũ gõ: Tin dài: Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự.…
-[   9.42s] Tuấn gõ: Tuấn đã nhận đủ, trả lời có dấu: Ừ, được rồi!
-[  10.92s] dòng 3: số lần mỗi tin xuất hiện ở Tuấn = [1, 1, 1, 1, 1, 1], Vũ nhận trả lời = 1
-[  10.92s] KẾT QUẢ dòng 3: ĐẠT — 6 tin (5 dòng + 1 tin 2050 byte) tới đủ, đúng thứ tự; trả lời tới Vũ; số lần hiện: [1, 1, 1, 1, 1, 1]
-[  10.92s] Khánh gõ: /chat Vũ
-[  12.42s] Khánh gõ: Vũ ơi, tin thứ nhất từ Khánh
+[   3.01s] discovery: [3.0, 3.0, 3.0, 3.0, 3.0, 3.0]
+[   4.01s] Vũ gõ: /chat Tuấn
+[   5.51s] Tuấn gõ: /chat Vũ
+[   6.51s] Vũ gõ: Chào Tuấn, thử tiếng Việt có dấu: ắ ằ ẳ ẵ ặ ổ ữ ỹ đ Đ
+[   6.66s] Vũ gõ: dòng thứ hai
+[   6.81s] Vũ gõ: dòng thứ ba
+[   6.96s] Vũ gõ: dòng thứ tư
+[   7.11s] Vũ gõ: dòng thứ năm
+[   7.26s] Vũ gõ: Tin dài: Mạng máy tính – TCP bảo đảm thứ tự. Mạng máy tính – TCP bảo đảm thứ tự.…
+[   9.41s] Tuấn gõ: Tuấn đã nhận đủ, trả lời có dấu: Ừ, được rồi!
+[  10.91s] dòng 3: số lần mỗi tin xuất hiện ở Tuấn = [1, 1, 1, 1, 1, 1], Vũ nhận trả lời = 1
+[  10.91s] KẾT QUẢ dòng 3: ĐẠT — 6 tin (5 dòng + 1 tin 2050 byte) tới đủ, đúng thứ tự; trả lời tới Vũ; số lần hiện: [1, 1, 1, 1, 1, 1]
+[  10.91s] Khánh gõ: /chat Vũ
+[  12.41s] Khánh gõ: Vũ ơi, tin thứ nhất từ Khánh
 [  12.82s] Khánh gõ: tin thứ hai từ Khánh
-[  14.32s] Vũ thấy: 11:09 [Khánh] Vũ ơi, tin thứ nhất từ Khánh | 11:09 [Khánh] tin thứ hai từ Khánh
+[  14.32s] Vũ thấy: [*] Tin nhắn mới từ Khánh (1 chưa đọc) | [*] Tin nhắn mới từ Khánh (2 chưa đọc)
 [  14.32s] Vũ gõ: /chat Khánh
-[  15.83s] Sau /chat Khánh: [*] 2 tin nhắn chưa đọc |    [Khánh] Vũ ơi, tin thứ nhất từ Khánh |    [Khánh] tin thứ hai từ Khánh |    11:09 [Khánh] Vũ ơi, tin thứ nhất từ Khánh |    11:09 [Khánh] tin thứ hai từ Khánh
-[  15.83s] KẾT QUẢ dòng 4: KHÔNG ĐẠT — xem log
-[  15.83s] Vũ gõ: /chat Tuấn
-[  17.07s] Tuấn gõ: /send <thư mục tạm>/big-120MB.bin
-[  17.57s] Vũ gõ: chat trong lúc nhận file #0
-[  17.57s] Tuấn gõ: chat trong lúc gửi file #0
+[  15.82s] Sau /chat Khánh: [*] 2 tin nhắn chưa đọc |    [Khánh] Vũ ơi, tin thứ nhất từ Khánh |    [Khánh] tin thứ hai từ Khánh
+[  15.82s] KẾT QUẢ dòng 4: ĐẠT — lúc tin đến chỉ báo số chưa đọc: True; khi chuyển, số lần mỗi tin hiện: [1, 1]
+[  15.82s] Vũ gõ: /chat Tuấn
+[  17.08s] Tuấn gõ: /send <thư mục tạm>/big-120MB.bin
+[  17.58s] Vũ gõ: chat trong lúc nhận file #0
+[  17.58s] Tuấn gõ: chat trong lúc gửi file #0
 [  17.98s] Vũ gõ: chat trong lúc nhận file #1
 [  17.98s] Tuấn gõ: chat trong lúc gửi file #1
 [  18.38s] Vũ gõ: chat trong lúc nhận file #2
 [  18.38s] Tuấn gõ: chat trong lúc gửi file #2
 [  18.78s] Vũ gõ: chat trong lúc nhận file #3
 [  18.78s] Tuấn gõ: chat trong lúc gửi file #3
-[  20.25s] tiến độ bên gửi: ['[*] big-120MB.bin  [░░░░░░░░░░]   0%  64.0 KB/120.0 MB', '[*] big-120MB.bin  [█░░░░░░░░░]  10%  12.0 MB/120.0 MB', '[*] big-120MB.bin  [██░░░░░░░░]  20%  24.0 MB/120.0 MB', '[*] big-120MB.bin  [███░░░░░░░]  30%  36.0 MB/120.0 MB', '[*] big-120MB.bin  [████░░░░░░]  40%  48.0 MB/120.0 MB', '[*] big-120MB.bin  [█████░░░░░]  50%  60.0 MB/120.0 MB']
-[  20.25s] KẾT QUẢ dòng 5: ĐẠT — 120 MB nhận trong 2.1s, SHA-256 khớp; 8/8 tin chat tới lúc [17.6, 18.0, 18.4, 18.8, 17.6, 18.0, 18.4, 18.8] (file xong lúc 19.2s)
-[  20.25s] Tuấn gõ: /chat Khánh
-[  21.75s] Tuấn gõ: /send <thư mục tạm>/big-120MB.bin
-[  21.76s] Khánh đang nhận: [('big-120MB.bin.part', 15135744)]
-[  21.76s] kill -9 Khánh (đang chat với Vũ và đang nhận file từ Tuấn)
-[  23.76s] Tuấn (bên gửi) thấy: [*] big-120MB.bin  [░░░░░░░░░░]   0%  64.0 KB/120.0 MB | [*] big-120MB.bin  [█░░░░░░░░░]  10%  12.0 MB/120.0 MB | [!] Khánh đã ngắt kết nối: connection closed while reading header | [!] Gửi file thất bại: [Errno 104] Connection reset by peer
-[  25.76s] Vũ thấy: [!] Khánh đã ngắt kết nối: connection closed while reading header
-[  25.76s] Vũ gõ: /chat Khánh
-[  32.26s] Vũ gõ: /send khong-co-file-nay.pdf
-[  33.26s] Vũ gõ: /lenhsai
-[  34.26s] Vũ gõ: /chat
-[  35.26s] Vũ gõ: /status bay
-[  36.26s] dòng 7, Vũ thấy: [!] Không chat được với Khánh (127.0.0.1:5413): [Errno 111] Connection refused | [*] Khánh đã offline | [!] Không tìm thấy file: khong-co-file-nay.pdf | [!] Lệnh không hợp lệ: /lenhsai (gợi ý: /leave). Gõ /help hoặc nhấn F1 để xem danh sách lệnh | [!] Cách dùng: /chat <tên|số>. Gõ /reload để xem ai đang online | [!] Cách dùng: /status online|away
-[  36.36s] offline: (31.127724647521973, '[*] Khánh đã offline') (kill lúc 21.76s, HELLO cuối lúc 21.00s)
-[  36.36s] Vũ gõ: /chat Tuấn
-[  36.36s] Tuấn gõ: /chat Vũ
-[  37.87s] Tuấn gõ: /send <thư mục tạm>/big-120MB.bin
-[  37.88s] đang nhận: [('big-120MB.bin.part', 15648768)]
-[  37.88s] kill -9 Tuấn giữa lúc gửi file
-[  39.88s] Vũ thấy: [*] big-120MB.bin  [░░░░░░░░░░]   0%  64.0 KB/120.0 MB | [*] big-120MB.bin  [█░░░░░░░░░]  10%  12.0 MB/120.0 MB | [!] Tuấn đã ngắt kết nối: connection closed while reading header | [!] Nhận file thất bại: file connection closed early ; file còn lại: []
-[  39.88s] Vũ gõ: /list
-[  40.88s] Vũ còn chạy: True
-[  40.88s] Vũ gõ: /quit
+[  20.27s] tiến độ bên gửi: ['[*] big-120MB.bin  [░░░░░░░░░░]   0%  64.0 KB/120.0 MB', '[*] big-120MB.bin  [█░░░░░░░░░]  10%  12.0 MB/120.0 MB', '[*] big-120MB.bin  [██░░░░░░░░]  20%  24.0 MB/120.0 MB', '[*] big-120MB.bin  [███░░░░░░░]  30%  36.0 MB/120.0 MB', '[*] big-120MB.bin  [████░░░░░░]  40%  48.0 MB/120.0 MB', '[*] big-120MB.bin  [█████░░░░░]  50%  60.0 MB/120.0 MB']
+[  20.27s] KẾT QUẢ dòng 5: ĐẠT — 120 MB nhận trong 2.1s, SHA-256 khớp; 8/8 tin chat tới lúc [17.6, 18.0, 18.4, 18.8, 17.6, 18.0, 18.4, 18.8] (file xong lúc 19.2s)
+[  20.27s] Vũ gõ: /leave
+[  21.77s] Tuấn thấy sau khi Vũ /leave: [*] Vũ đã rời cuộc chat
+[  21.77s] Vũ gõ: /chat Tuấn
+[  23.27s] Tuấn gõ: /chat Khánh
+[  24.77s] Tuấn gõ: /send <thư mục tạm>/big-120MB.bin
+[  24.78s] Khánh đang nhận: [('big-120MB.bin.part', 15528960)]
+[  24.78s] kill -9 Khánh (đang chat với Vũ và đang nhận file từ Tuấn)
+[  26.78s] Tuấn (bên gửi) thấy: [*] big-120MB.bin  [░░░░░░░░░░]   0%  64.0 KB/120.0 MB | [*] big-120MB.bin  [█░░░░░░░░░]  10%  12.0 MB/120.0 MB | [!] Gửi file thất bại: [Errno 104] Connection reset by peer | [!] Khánh đã ngắt kết nối: connection closed while reading header
+[  28.78s] Vũ thấy: [!] Khánh đã ngắt kết nối: connection closed while reading header
+[  28.78s] Vũ gõ: /chat Khánh
+[  35.28s] Vũ gõ: /send khong-co-file-nay.pdf
+[  36.28s] Vũ gõ: /lenhsai
+[  37.28s] Vũ gõ: /chat
+[  38.28s] Vũ gõ: /status bay
+[  39.28s] dòng 7, Vũ thấy: [!] Không chat được với Khánh (127.0.0.1:5413): [Errno 111] Connection refused | [*] Khánh đã offline | [!] Không tìm thấy file: khong-co-file-nay.pdf | [!] Lệnh không hợp lệ: /lenhsai (gợi ý: /leave). Gõ /help hoặc nhấn F1 để xem danh sách lệnh | [!] Cách dùng: /chat <tên|số>. Gõ /reload để xem ai đang online | [!] Cách dùng: /status online|away
+[  39.38s] offline: (34.16168451309204, '[*] Khánh đã offline') (kill lúc 24.78s, HELLO cuối lúc 24.00s)
+[  39.38s] Vũ gõ: /chat Tuấn
+[  39.38s] Tuấn gõ: /chat Vũ
+[  40.89s] Tuấn gõ: /send <thư mục tạm>/big-120MB.bin
+[  40.90s] đang nhận: [('big-120MB.bin.part', 15290368)]
+[  40.90s] kill -9 Tuấn giữa lúc gửi file
+[  42.90s] Vũ thấy: [*] big-120MB.bin  [░░░░░░░░░░]   0%  64.0 KB/120.0 MB | [*] big-120MB.bin  [█░░░░░░░░░]  10%  12.0 MB/120.0 MB | [!] Tuấn đã ngắt kết nối: connection closed while reading header | [!] Nhận file thất bại: file connection closed early ; file còn lại: []
+[  42.90s] Vũ gõ: /list
+[  43.90s] Vũ còn chạy: True
+[  43.90s] Vũ gõ: /quit

@@ -1,15 +1,15 @@
-   0.10s  
-   0.10s  ┌─ LAN CHAT · peer-to-peer ─────────────────────────────┐
-   0.10s  │ Khánh · TCP :5413 · UDP :9413
-   0.10s  │ /help xem lệnh · /reload quét lại · Ctrl+C để thoát
-   0.10s  └────────────────────────────────────────────────────────┘
-   0.10s  [*] Đang nghe TCP cổng 5413
-   0.10s  [*] Đang phát hiện diện UDP cổng 9413
-   0.10s  [*] Chu kỳ 3 giây, timeout 10 giây
+   0.15s  
+   0.15s  ┌─ LAN CHAT · peer-to-peer ─────────────────────────────┐
+   0.15s  │ Khánh · TCP :5413 · UDP :9413
+   0.15s  │ /help xem lệnh · /reload quét lại · Ctrl+C để thoát
+   0.15s  └────────────────────────────────────────────────────────┘
+   0.15s  [*] Đang nghe TCP cổng 5413
+   0.16s  [*] Đang phát hiện diện UDP cổng 9413
+   0.16s  [*] Chu kỳ 3 giây, timeout 10 giây
    3.00s  [*] Vũ đã online
    3.00s  [*] Tuấn đã online
-  10.93s  [*] Đang chat với Vũ
-  12.42s  11:09 [Bạn] Vũ ơi, tin thứ nhất từ Khánh
-  12.82s  11:09 [Bạn] tin thứ hai từ Khánh
-  21.75s  [*] big-120MB.bin  [░░░░░░░░░░]   0%  64.0 KB/120.0 MB
-  21.76s  [*] big-120MB.bin  [█░░░░░░░░░]  10%  12.1 MB/120.0 MB
+  10.92s  [*] Đang chat với Vũ
+  12.42s  18:58 [Bạn] Vũ ơi, tin thứ nhất từ Khánh
+  12.82s  18:58 [Bạn] tin thứ hai từ Khánh
+  24.77s  [*] big-120MB.bin  [░░░░░░░░░░]   0%  64.0 KB/120.0 MB
+  24.78s  [*] big-120MB.bin  [█░░░░░░░░░]  10%  12.1 MB/120.0 MB
