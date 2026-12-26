@@ -28,9 +28,7 @@ from prompt_toolkit.data_structures import Size  # noqa: E402
 from prompt_toolkit.input import create_pipe_input  # noqa: E402
 from prompt_toolkit.output import DummyOutput  # noqa: E402
 
-import settings  # noqa: E402
-import state  # noqa: E402
-import storage  # noqa: E402
+from compat import settings, state, storage  # noqa: E402
 from UI import commands, theme, ui, view  # noqa: E402
 
 FAILURES = []

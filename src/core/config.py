@@ -21,7 +21,6 @@ CONNECT_TIMEOUT = 5.0        # /chat chờ kết nối + bắt tay TCP tối đa
 HEADER_MAX = 1024            # header dài hơn = lỗi giao thức (framing.recv_line)
 CHUNK_SIZE = 64 * 1024       # đọc/ghi file theo khối 64 KB
 NAME_MAX = 32                # tên tối đa 32 ký tự, không chứa '|'
-DOWNLOADS_DIR = "downloads"  # nơi lưu file nhận được (tính từ thư mục chạy)
 
 # -------------------------------------------------- Quyết định cần chốt ----
 # [cần chốt] CN 15/11: gửi BYEUDP khi /quit để người khác xóa ngay, thay vì

@@ -10,7 +10,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-import state  # noqa: E402
+from compat import state  # noqa: E402
 from UI import commands, theme, tui, ui, view  # noqa: E402
 from UI.components import chat_view, header, keybar, sidebar, transfer_bar  # noqa: E402
 

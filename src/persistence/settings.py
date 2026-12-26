@@ -38,11 +38,9 @@ from __future__ import annotations
 import copy
 import threading
 from pathlib import Path
+from typing import Any
 
-try:
-    from . import localstore
-except ImportError:  # chạy `py src/lanchat.py`
-    import localstore
+from persistence import localstore
 
 # --------------------------------------------------------------- Hằng số ----
 DATA_DIR = Path(".chat_data")
@@ -77,7 +75,7 @@ BROADCAST_BAR_STYLES = {
     "text": "Số giây (2.1s/3s)",
 }
 
-DEFAULTS = {
+DEFAULTS: dict[str, Any] = {
     "broadcast_decimals": 1,
     "show_fps": False,
     "ui_fps": 24,
@@ -109,7 +107,7 @@ DEFAULTS = {
     "key_history": "c-h",
 }
 
-PERSISTED = (
+PERSISTED: tuple[str, ...] = (
     "theme",
     "bubble_style",
     "show_timestamps",
@@ -143,7 +141,7 @@ _loaded = False
 
 
 # --------------------------------------------------------------- Cài đặt ----
-def _coerce(key: str, value):
+def _coerce(key: str, value) -> Any:
     """Ép giá trị đọc từ JSON về đúng kiểu của DEFAULTS; sai kiểu -> None."""
     default = DEFAULTS[key]
     if isinstance(default, bool):
@@ -161,7 +159,7 @@ def sanitize(raw: dict) -> dict:
     for key in PERSISTED:
         if key not in raw:
             continue
-        value = _coerce(key, raw[key])
+        value: Any = _coerce(key, raw[key])
         if value is None:
             continue
         if key in ("theme", "bubble_style") and value not in (
@@ -216,7 +214,8 @@ def snapshot() -> dict:
         return dict(_data)
 
 
-def set(key: str, value) -> None:
+# noinspection PyShadowingBuiltins
+def set(key: str, value) -> None:  # public API: settings.set()
     if key not in DEFAULTS:
         raise KeyError(key)
     with _lock:
@@ -239,11 +238,6 @@ def set_many(values: dict) -> list:
                 _data[key] = coerced
                 changed.append(key)
         return changed
-
-
-def restore(values: dict) -> list:
-    """Như set_many nhưng nhận cả dict đã sanitize (cho nút Hủy trong Settings)."""
-    return set_many(values)
 
 
 # --------------------------------------------------- Danh tính mạng (RAM) ----

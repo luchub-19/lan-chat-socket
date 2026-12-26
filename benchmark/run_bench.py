@@ -24,9 +24,8 @@ try:
 except ImportError:
     psutil = None
 
+from compat import settings, state  # noqa: E402
 from UI import tui, view
-import state
-import storage
 
 
 def _percentile(sorted_vals: list[float], pct: float) -> float:
@@ -133,14 +132,17 @@ def main() -> None:
     args = parser.parse_args()
 
     with tempfile.TemporaryDirectory(prefix="lanchat_bench_") as tmpdir:
-        storage.DATA_DIR = Path(tmpdir)
-        storage.HISTORY_FILE = storage.DATA_DIR / "history.json"
+        # storage reads its paths from settings: redirect them away from real data.
+        settings.DATA_DIR = Path(tmpdir)
+        settings.CONFIG_PATH = settings.DATA_DIR / "config.json"
+        settings.HISTORY_PATH = settings.DATA_DIR / "history.json"
+        settings.TRANSFERS_PATH = settings.DATA_DIR / "transfers.json"
 
         app = tui.TuiApp(on_line=lambda _: None)
         _seed_fake_data(app, peer_count=args.peers, msg_count=args.messages)
 
         print("=" * 68)
-        print(f" LAN CHAT BENCHMARK · Target: {args.fps} FPS (Ngưỡng: {1000.0 / args.fps:.2f} ms/frame)")
+        print(f" LAN CHAT BENCHMARK · Target: {args.fps} FPS (Ngưỡng: {float(1000.0 / args.fps):.2f} ms/frame)")
         print(f" Dữ liệu giả lập: {args.peers} peers · {args.messages} tin nhắn")
         print("=" * 68)
 

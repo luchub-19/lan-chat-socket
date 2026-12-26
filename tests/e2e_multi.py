@@ -25,12 +25,7 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 _TMP = tempfile.mkdtemp(prefix="lanchat-multi-")
 os.chdir(_TMP)
 
-import chat  # noqa: E402
-import framing  # noqa: E402
-import protocol  # noqa: E402
-import settings  # noqa: E402
-import state  # noqa: E402
-import storage  # noqa: E402
+from compat import chat, framing, protocol, settings, state, storage  # noqa: E402
 from UI import commands, ui  # noqa: E402
 
 FAILURES = []

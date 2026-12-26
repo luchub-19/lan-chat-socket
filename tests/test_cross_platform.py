@@ -14,6 +14,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+import compat  # noqa: E402,F401
 from UI import systeminfo, tui, ui  # noqa: E402
 from UI.components import chat_view, transfer_bar  # noqa: E402
 
@@ -102,6 +103,7 @@ def test_tui_modal_bounds_across_terminal_sizes(cols, rows):
     app = tui.TuiApp(model, lambda _line: None)
 
     fake_output = SimpleNamespace(get_size=lambda: SimpleNamespace(columns=cols, rows=rows))
+    # noinspection PyTypeChecker
     app._app = SimpleNamespace(output=fake_output, invalidate=lambda: None)
 
     w_h, h_h, top_h, left_h = app._center(78, 22)

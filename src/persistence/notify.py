@@ -11,10 +11,7 @@ Mọi thứ gọi ra OS (`winsound`, `notify-send`, …) nằm trong
 
 from __future__ import annotations
 
-try:
-    from . import settings
-except ImportError:  # chạy `py src/lanchat.py`
-    import settings
+from persistence import settings
 
 
 def wants(*, kind: str, focused_chat: bool, tab: str = "chat", away: bool = False,

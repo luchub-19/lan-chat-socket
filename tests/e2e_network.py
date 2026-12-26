@@ -6,7 +6,7 @@ Test end-to-end KHÔNG cần terminal: 2 bản LAN Chat thật nói chuyện v�
 Mỗi bản chạy trong tiến trình con (`src/lanchat.py` với stdin bị pipe nên tự
 chuyển sang chế độ plain). Script bơm lệnh qua stdin và đọc stdout để kiểm tra:
 
-  * `HELLO` UDP: hai bản thấy nhau (firewall/loopback cho phép broadcast local)
+  * `HELLO` UDP: các bản thấy nhau (qua broadcast loopback 127.255.255.255)
   * `/chat` + tin nhắn 1-1 hai chiều, tiếng Việt
   * Multi-Peer: chọn 2 người nhận rồi gửi 1 câu -> mỗi peer nhận đúng 1 lần
   * `/send` file: bên nhận có file trong `downloads/`
@@ -34,6 +34,18 @@ PORT_B = 5312
 PORT_C = 5313
 UDP_PORT = "9891"
 
+# Chạy lanchat.py nhưng phát HELLO tới broadcast của loopback: mọi bản trên máy
+# này đều nhận được, không phụ thuộc Wi-Fi, VPN hay firewall. Broadcast thật qua
+# LAN cần kiểm tra bằng hai máy.
+LAUNCHER = f"""
+import runpy, sys
+sys.path.insert(0, {str(SRC)!r})
+from network.discovery import DiscoveryService
+DiscoveryService._broadcast_addresses = lambda self: ["127.255.255.255"]
+sys.argv[0] = {str(SRC / "lanchat.py")!r}
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
 FAILURES = []
 TOTAL = 0
 
@@ -56,7 +68,8 @@ class Instance:
         self.proc = subprocess.Popen(
             [
                 PYTHON,
-                str(SRC / "lanchat.py"),
+                "-c",
+                LAUNCHER,
                 "--name",
                 name,
                 "--port",

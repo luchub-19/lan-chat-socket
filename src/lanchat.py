@@ -5,33 +5,23 @@
     py src/lanchat.py --name Vũ --port 5001
 
 File này chỉ: đọc tham số, điền state.me, mở cổng TCP, chạy discovery, rồi đưa
-bàn phím cho ui.run_prompt(). Mọi logic nằm ở module khác:
+bàn phím cho ui.run_prompt(). Mọi logic nằm ở package khác:
 
-    protocol.py     định dạng gói tin (UDP + TCP)     framing.py   khung TCP
-    discovery.py    UDP presence                       chat.py      TCP chat
-    filetransfer.py gửi/nhận file                      state.py     trạng thái chung
-    settings.py     .chat_data/config.json             storage.py   lịch sử cục bộ
-    bootstrap.py    tạo .chat_data/ + .gitignore       UI/ui.py     in ra màn hình
-    UI/commands.py  phân tích lệnh                  UI/tui.py       layout full-screen
+    core/          config, protocol (gói tin), framing (khung TCP), state
+    network/       discovery (UDP), chat (TCP), filetransfer
+    persistence/   settings, storage, localstore, bootstrap, notify
+    compat.py      tạo các đối tượng và nối chúng với UI/
 """
 
 import argparse
+import os
 import sys
 
-# Dual import: package form (`python -m src.lanchat`) first, then the flat form
-# used by `py src/lanchat.py`, where src/ itself is on sys.path.
-try:
-    from . import bootstrap, chat, config, discovery, protocol, state, storage
-    from .UI import commands, ui
-except ImportError:
-    import bootstrap
-    import chat
-    import config
-    import discovery
-    import protocol
-    import state
-    import storage
-    from UI import commands, ui
+# Every import is relative to src/, also under `python -m src.lanchat`.
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from compat import bootstrap, chat, config, discovery, protocol, state, storage, ui  # noqa: E402
+from UI import commands  # noqa: E402
 
 
 def parse_args(argv=None) -> argparse.Namespace:

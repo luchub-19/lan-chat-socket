@@ -17,10 +17,7 @@ from __future__ import annotations
 
 import os
 
-try:
-    from . import settings
-except ImportError:  # chạy `py src/lanchat.py`
-    import settings
+from persistence import settings
 
 GITIGNORE_LINES = (".chat_data/", "downloads/", "*.db", "history.json", "config.json")
 

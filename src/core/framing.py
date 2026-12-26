@@ -7,10 +7,7 @@ announces. See protocol.py for the headers themselves.
 
 import socket
 
-try:
-    from . import config
-except ImportError:
-    import config
+from core import config
 
 
 class ConnectionClosed(Exception):

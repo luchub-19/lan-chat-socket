@@ -26,22 +26,19 @@ import os
 import re
 import threading
 import time
+from typing import Any
 
-try:
-    from . import localstore, settings
-except ImportError:  # chạy `py src/lanchat.py`
-    import localstore
-    import settings
+from persistence import localstore, settings
 
 MAX_TEXT = 4000          # một tin dài hơn thế bị cắt khi lưu (giữ file nhẹ)
 MAX_MESSAGES = 2000      # mỗi peer giữ tối đa ngần này tin
 MAX_TRANSFERS = 500
 
 _lock = threading.RLock()
-_peers: dict = {}        # network_key -> {ip, tcp_port, udp_port, peer_id, names, ...}
+_peers: dict[str, dict[str, Any]] = {}        # network_key -> {ip, tcp_port, udp_port, peer_id, names, ...}
 _messages: dict = {}     # network_key -> [{id, ts, name, text, mine}, ...]
-_transfers: list = []    # [{id, file, direction, peer, peer_name, size, ...}]
-_loaded = False
+_transfers: list[dict[str, Any]] = []    # [{id, file, direction, peer, peer_name, size, ...}]
+_loaded: bool = False
 _paths: tuple = ()
 _unsafe = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 
@@ -157,11 +154,10 @@ def register(key: str, name: str, peer_id: str = "") -> bool:
         _ensure_loaded()
         canonical = _match(ip, tcp, udp)
         if canonical is not None and canonical != key:
-            key = canonical if not peer_id else network_key(ip, tcp, udp, peer_id)
-        record = _peers.get(key)
-        fresh = False
-        if record is None:
-            record = _peers[key] = {
+            key = network_key(ip, tcp, udp, peer_id) if peer_id else str(canonical)
+        fresh = key not in _peers
+        if fresh:
+            _peers[key] = {
                 "ip": ip,
                 "tcp_port": int(tcp or 0),
                 "udp_port": int(udp or 0),
@@ -170,7 +166,7 @@ def register(key: str, name: str, peer_id: str = "") -> bool:
                 "first_seen": now,
                 "last_seen": now,
             }
-            fresh = True
+        record = _peers[key]
         if name not in record["names"]:
             record["names"].append(name)
         record["last_seen"] = now
@@ -204,7 +200,7 @@ def append_message(key: str, peer_name: str, text: str, mine: bool,
             }
             _messages.setdefault(key, [])
         lines = _messages.setdefault(key, [])
-        message = {
+        message: dict[str, Any] = {
             "id": mid or f"{int(now * 1e6)}-{len(lines)}",
             "ts": float(ts if ts is not None else now),
             "name": peer_name or "",
@@ -407,15 +403,3 @@ def deduplicate_peers() -> dict:
         if removed or flagged:
             _autosave()
         return {"removed": removed, "flagged": flagged}
-
-
-def load_settings() -> dict:
-    """Bản sao cấu hình hiện hành (module settings)."""
-    return settings.snapshot()
-
-
-def save_settings(data: dict) -> None:
-    """Ghi dict cấu hình vào module settings rồi lưu ra đĩa."""
-    if isinstance(data, dict):
-        settings.set_many(data)
-        settings.save()

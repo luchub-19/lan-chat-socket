@@ -1,9 +1,6 @@
 import os
 
-try:
-    from . import config
-except ImportError:
-    import config
+from core import config
 
 BYE = "BYE"
 STATUSES = ("online", "away")
